@@ -11,7 +11,9 @@
     "locale/*.json",
     "icon.svg",
     "README.md",
+    "docs/hero.jpg",
     "docs/preview.png",
+    "docs/band.png",
     "docs/internals.md"
   ],
   "exports": {

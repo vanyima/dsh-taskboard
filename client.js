@@ -69,6 +69,9 @@ window.__ModuleLoader__.load({
      * the other.
      */
     const BAND_KEY = 'dsh.taskboard.band.v1'
+    /** The desk horn introduces itself at most once per this window. */
+    const SHOUT_AUTO_KEY = 'dsh.taskboard.shout.auto.v1'
+    const SHOUT_AUTO_COOLDOWN_MS = 10 * 60 * 1000
     /** How many recent Sessions the band's burn strip shows, newest last. */
     const BAND_BARS = 30
     /** A ripple lives for one animation; keep the tail short. */
@@ -259,13 +262,46 @@ window.__ModuleLoader__.load({
       'band.idle': '没有会话在跑',
       'band.warming': '{n} 个在跑 · 等待结算',
       'band.bars': '最近 {n} 个会话的消耗；一根柱是一个会话，不是一天',
-      'band.barMeta': '共 {tokens} tokens · {ago}',
+      'band.barMeta': '共 {tokens} tokens',
+      'band.barTurns': '{n} 轮 · 共 {tokens} tokens',
+      'band.barTurnsPending': '轮次读取中…',
+      'band.barTurnsUnavailable': '轮次未接入',
+      'band.barAgo': '最后活动于 {ago}前',
       'band.barsShort': '最近 {n} 个会话',
       'band.summary': '全部会话累计 {tokens} tokens（输入 {i}、输出 {o}），缓存命中 {p}%，今日收工 {f} 轮，{n} 个会话在跑',
       'band.fold': '收起消耗',
       'band.unfold': '展开消耗',
       'band.bar': '{title}：{tokens} tokens',
       'band.noMeter': 'token 计量未接入',
+      // The desk horn: one control that shouts a line drawn from the board's
+      // own numbers. Every line is written to be read aloud, so the numbers
+      // stay in the sentence instead of moving into a caption.
+      'shout.button': '被催一下',
+      'shout.aria': '让工位喇叭喊一句',
+      'shout.seal': '催',
+      'shout.boss': '监工',
+      'shout.self': '打工人',
+      'shout.dismiss': '点一下收起',
+      'shout.l1': '{u} 个未读堆在工位上，你是打算等它们自己发酵成老坛酸菜吗？',
+      'shout.l2': '未读 {u} 条，工位快被你坐成考古现场了，挖一挖？',
+      'shout.l3': '你攒了 {u} 个未读，是想集齐七个召唤神龙，还是想召唤年终奖？',
+      'shout.l4': '{u} 个未读在门口排队，开门营业一下，别让它们以为你离职了。',
+      'shout.l5': '{u} 个未读而已，别怕，它们不会咬人——会扣绩效。',
+      'shout.l6': '{u} 个未读像外卖到了没人取，再放就凉了，热一热。',
+      'shout.l7': '工位上的未读已经 {u} 个了，摸鱼也要看眼鱼塘吧？',
+      'shout.l8': '还有 {u} 个未读，看完再摸鱼，摸得踏实。',
+      'shout.l9': '就剩 1 个未读了，像碗底最后一口汤，喝了吧。',
+      'shout.l10': '2 个未读，两个而已。你连两个都躲，是怕它们问你 KPI 吗？',
+      'shout.l11': '未读清零，今日工位暂时安全。别高兴太早，KPI 在暗处看着你。',
+      'shout.l12': '看板比我的周末还干净。舒服，但有点慌。',
+      'shout.l13': '0 未读，0 排队，0 在跑——你不是在上班，你是在守灵。',
+      'shout.l14': '{r} 个会话在跑，我在工位上假装很忙，配合得天衣无缝。',
+      'shout.l15': '机器都在跑，你倒先摸上鱼了？工位是给你充电的吗？',
+      'shout.l16': '{r} 个在跑，我负责盯，AI 负责干，这叫分工明确。',
+      'shout.l17': '还有 {q} 条排着队，队伍都排到下周了，先放它们进来？',
+      'shout.l18': '{q} 条排队，我在工位上演《已读乱回》第 {q} 集。',
+      'shout.l19': '已经烧了 {tok} tokens，你的头发和预算，总得保住一个。',
+      'shout.l20': '{tok} tokens 换来一句「再改改」，这就是打工人的浪漫。',
     }
 
     const en = {
@@ -354,13 +390,93 @@ window.__ModuleLoader__.load({
       'band.idle': 'nothing is running',
       'band.warming': '{n} running · waiting for the next settle',
       'band.bars': 'spend of the last {n} sessions; one bar is one session, not one day',
-      'band.barMeta': '{tokens} tokens · {ago}',
+      'band.barMeta': '{tokens} tokens',
+      'band.barTurns': '{n} turns · {tokens} tokens',
+      'band.barTurnsPending': 'counting turns…',
+      'band.barTurnsUnavailable': 'turns unavailable',
+      'band.barAgo': 'last active {ago} ago',
       'band.barsShort': 'last {n} sessions',
       'band.summary': '{tokens} tokens across every session ({i} in, {o} out), cache hit {p}%, {f} finished today, {n} sessions running',
       'band.fold': 'Collapse consumption',
       'band.unfold': 'Expand consumption',
       'band.bar': '{title}: {tokens} tokens',
       'band.noMeter': 'token meter not mounted',
+      'shout.button': 'Get yelled at',
+      'shout.aria': 'Ask the desk horn to shout',
+      'shout.seal': '!',
+      'shout.boss': 'The boss',
+      'shout.self': 'Inner voice',
+      'shout.dismiss': 'Click to dismiss',
+      'shout.l1': '{u} unread are piled on your desk. Waiting for them to ferment into kimchi?',
+      'shout.l2': '{u} unread. Your desk is now an archaeological site. Start digging.',
+      'shout.l3': 'You saved {u} unread — collecting seven to summon a dragon, or a bonus?',
+      'shout.l4': '{u} unread are knocking. Open the door before they think you quit.',
+      'shout.l5': '{u} unread. Don’t worry, they don’t bite — they just dock your bonus.',
+      'shout.l6': '{u} unread, like takeout nobody picked up. Reheat before it’s cold.',
+      'shout.l7': 'The desk has {u} unread. Even a slacker checks the pond.',
+      'shout.l8': '{u} unread left. Read first, slack later — guilt-free.',
+      'shout.l9': 'One unread left. The last sip of soup. Drink it.',
+      'shout.l10': 'Two unread. You’re hiding from two? Afraid they’ll ask about your KPIs?',
+      'shout.l11': 'Zero unread. The desk is safe. Don’t celebrate — KPI is watching from the dark.',
+      'shout.l12': 'The board is cleaner than my weekend. Comforting, and slightly alarming.',
+      'shout.l13': '0 unread, 0 queued, 0 running. You’re not working — you’re haunting a desk.',
+      'shout.l14': '{r} sessions running. I’m pretending to be busy. Flawless teamwork.',
+      'shout.l15': 'The machines are running and you’re already slacking? Is the desk a charger?',
+      'shout.l16': '{r} running. I watch, AI works. Clear division of labor.',
+      'shout.l17': '{q} still queued — the line reaches next week. Let them in?',
+      'shout.l18': '{q} queued. Starring in “Reply Without Reading”, episode {q}.',
+      'shout.l19': '{tok} tokens burned. Save either your hair or your budget.',
+      'shout.l20': '{tok} tokens for one more “please tweak it”. That’s the romance of labor.',
+    }
+    //#endregion
+
+    //#region shout catalog
+    /**
+     * The desk horn's script: twenty lines, each with the board fact that makes
+     * it true. A line is a sentence with the number already inside it, so the
+     * shout cannot go stale between the count and the copy. The speaker decides
+     * which stamp the bubble wears — the supervisor who notices the pile, or the
+     * worker who has to live with it.
+     */
+    const SHOUT_LINES = [
+      { id: 'l1', key: 'shout.l1', speaker: 'boss', sfx: 'ドン', when: (m) => m.unread >= 12 },
+      { id: 'l2', key: 'shout.l2', speaker: 'boss', sfx: 'ゴゴゴ', when: (m) => m.unread >= 12 },
+      { id: 'l3', key: 'shout.l3', speaker: 'boss', sfx: 'キラッ', when: (m) => m.unread >= 12 },
+      { id: 'l4', key: 'shout.l4', speaker: 'boss', sfx: 'バン', when: (m) => m.unread >= 8 },
+      { id: 'l5', key: 'shout.l5', speaker: 'boss', sfx: 'ピシッ', when: (m) => m.unread >= 3 },
+      { id: 'l6', key: 'shout.l6', speaker: 'self', sfx: 'チン', when: (m) => m.unread >= 3 },
+      { id: 'l7', key: 'shout.l7', speaker: 'boss', sfx: 'シャキッ', when: (m) => m.unread >= 5 },
+      { id: 'l8', key: 'shout.l8', speaker: 'boss', sfx: 'ポン', when: (m) => m.unread >= 1 },
+      { id: 'l9', key: 'shout.l9', speaker: 'self', sfx: 'チビッ', when: (m) => m.unread === 1 },
+      { id: 'l10', key: 'shout.l10', speaker: 'self', sfx: 'キュッ', when: (m) => m.unread === 2 },
+      { id: 'l11', key: 'shout.l11', speaker: 'self', sfx: 'スン', when: (m) => m.unread === 0 },
+      { id: 'l12', key: 'shout.l12', speaker: 'self', sfx: 'ホッ', when: (m) => m.unread === 0 },
+      {
+        id: 'l13',
+        key: 'shout.l13',
+        speaker: 'boss',
+        sfx: 'シーン',
+        when: (m) => m.unread === 0 && m.running === 0 && m.queued === 0,
+      },
+      { id: 'l14', key: 'shout.l14', speaker: 'self', sfx: 'ドヤ', when: (m) => m.running >= 1 },
+      { id: 'l15', key: 'shout.l15', speaker: 'boss', sfx: 'ビシッ', when: (m) => m.running >= 1 },
+      { id: 'l16', key: 'shout.l16', speaker: 'self', sfx: 'フフン', when: (m) => m.running >= 2 },
+      { id: 'l17', key: 'shout.l17', speaker: 'boss', sfx: 'ズラッ', when: (m) => m.queued >= 1 },
+      { id: 'l18', key: 'shout.l18', speaker: 'self', sfx: 'ゴゴゴ', when: (m) => m.queued >= 3 },
+      { id: 'l19', key: 'shout.l19', speaker: 'boss', sfx: 'メラ', when: (m) => m.tokens >= 10000000 },
+      { id: 'l20', key: 'shout.l20', speaker: 'self', sfx: 'キラッ', when: (m) => m.tokens >= 1000000 },
+    ]
+
+    /**
+     * Pick a line that fits the board right now. The previous line is excluded
+     * while another candidate exists, so pressing the stamp twice does not
+     * repeat the same joke.
+     */
+    function pickShout(metrics, previousId) {
+      const fitting = SHOUT_LINES.filter((line) => line.when(metrics))
+      if (fitting.length === 0) return null
+      const pool = fitting.length > 1 ? fitting.filter((line) => line.id !== previousId) : fitting
+      return pool[Math.floor(Math.random() * pool.length)] ?? fitting[0]
     }
     //#endregion
 
@@ -622,9 +738,9 @@ window.__ModuleLoader__.load({
       // a 5px target and shows nothing at all in some shells, so hovering a bar
       // paints a card beside the strip instead — title, exact count, and how
       // long ago that Session last ran.
-      '.tb-barTip{position:absolute;right:calc(100% + 12px);bottom:2px;max-width:240px;padding:7px 10px;border-radius:10px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);box-shadow:0 8px 20px rgba(20,16,50,.14);display:flex;flex-direction:column;gap:1px;pointer-events:none;animation:tb-tipIn .14s ease-out}',
+      '.tb-barTip{position:absolute;right:calc(100% + 12px);bottom:2px;max-width:276px;padding:7px 10px;border-radius:10px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);box-shadow:0 8px 20px rgba(20,16,50,.14);display:flex;flex-direction:column;gap:1px;pointer-events:none;animation:tb-tipIn .14s ease-out}',
       '@keyframes tb-tipIn{from{opacity:0;transform:translateX(5px)}to{opacity:1;transform:none}}',
-      '.tb-barTipTitle{display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:17px;font-weight:500;color:var(--dsw-alias-label-primary)}',
+      '.tb-barTipTitle{display:block;max-width:256px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:17px;font-weight:500;color:var(--dsw-alias-label-primary)}',
       '.tb-barTipMeta{display:block;font-size:11.5px;line-height:16px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}',
       '.tb-bandRate{display:inline-flex;align-items:center;gap:7px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}',
       '.tb-ember{flex:none;width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 80%,transparent);animation:tb-ember 1.6s ease-out infinite}',
@@ -643,6 +759,32 @@ window.__ModuleLoader__.load({
       '@media (width <= 1220px){.tb-bandSide{margin-inline-end:112px}}',
       '@media (width <= 760px){.tb-bars{display:none}.tb-band{gap:14px;height:120px}.tb-bandNum{font-size:32px}.tb-bandSide{margin-inline-end:0}}',
       '@media (prefers-reduced-motion: reduce){.tb-dots,.tb-blob,.tb-ember,.tb-bar,.tb-barTip{animation:none}.tb-ripple{display:none}.tb-band{transition:none}.tb-bar{transition:none}}',
+      // ── The desk horn ─────────────────────────────────────────────────────
+      // The board's one conversational voice. The stamp is the control and the
+      // bubble is a shout, not a notification: it lands for a few seconds and
+      // leaves. It is absolutely placed, so the header's line never moves when
+      // it appears; the header raises its own stacking context so no card can
+      // paint over it.
+      '.tb-heading{position:relative;z-index:8}',
+      '.tb-headingTitle{display:flex;align-items:center;gap:12px;min-width:0}',
+      '.tb-shoutWrap{position:relative;display:inline-flex;align-items:center;flex:none}',
+      '.tb-shout{display:inline-flex;align-items:center;gap:7px;padding:2px 8px 2px 3px;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:18px;cursor:pointer;transition:background .12s ease,color .12s ease,border-color .12s ease}',
+      '.tb-shout:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
+      '.tb-shout:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:2px}',
+      '.tb-shout:active{transform:translateY(1px)}',
+      '.tb-shoutSeal{position:relative;display:grid;place-items:center;width:22px;height:22px;border-radius:5px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);color:var(--dsw-alias-brand-primary);font-size:13px;font-weight:600;line-height:1}',
+      '.tb-shoutLabel{white-space:nowrap}',
+      '.tb-shoutCount{position:absolute;top:-6px;right:-7px;min-width:13px;height:13px;padding:0 3px;border-radius:999px;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);font-size:8.5px;font-weight:700;line-height:13px;text-align:center;font-variant-numeric:tabular-nums}',
+      '@keyframes tb-shoutNudge{0%,86%,100%{transform:rotate(0)}90%{transform:rotate(-7deg)}94%{transform:rotate(4deg)}}',
+      '.tb-shout[data-alert="1"] .tb-shoutSeal{animation:tb-shoutNudge 4.2s ease-in-out infinite}',
+      '.tb-shoutBubble{position:absolute;left:-6px;top:calc(100% + 14px);z-index:2;box-sizing:border-box;width:min(332px,calc(100vw - 48px));margin:0;padding:10px 12px 11px;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-alias-bg-overlay);box-shadow:0 16px 40px rgba(20,16,50,.16);color:var(--dsw-alias-label-primary);text-align:start;cursor:pointer;animation:tb-shoutIn .46s cubic-bezier(.18,1.35,.4,1) both,tb-shoutOut .3s ease-in 4.12s forwards}',
+      '.tb-shoutBubble:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:2px}',
+      '@keyframes tb-shoutIn{0%{opacity:0;transform:translateY(5px) scale(.62) rotate(-4deg)}55%{opacity:1;transform:translateY(-2px) scale(1.035) rotate(.6deg)}78%{transform:translateY(0) scale(.99) rotate(-1.1deg)}100%{opacity:1;transform:translateY(0) scale(1) rotate(-.8deg)}}',
+      '@keyframes tb-shoutOut{to{opacity:0;transform:translateY(-4px) scale(.97) rotate(-.8deg)}}',
+      '.tb-shoutTag{display:inline-block;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,transparent);color:var(--dsw-alias-brand-primary);font-size:9px;font-weight:600;line-height:15px;letter-spacing:.06em}',
+      '.tb-shoutText{margin:6px 0 0;font-size:13px;line-height:1.55;font-weight:500;letter-spacing:.01em}',
+      '.tb-shoutSfx,.tb-shoutDots,.tb-shoutSlash,.tb-shoutBurst{display:none}',
+      '@media (prefers-reduced-motion: reduce){.tb-shout[data-alert="1"] .tb-shoutSeal{animation:none}.tb-shoutBubble,.tb-cel .tb-shoutBubble{animation:none}.tb-shoutSfx,.tb-cel .tb-shoutSfx{animation:none}.tb-shoutSlash,.tb-cel .tb-shoutSlash{animation:none}.tb-shoutBurst,.tb-cel .tb-shoutBurst{display:none;animation:none}}',
       // ── Drawn surfaces ────────────────────────────────────────────────────
       // When the active skin paints (the Sakuga skin declares --sk-* on <body>),
       // the board stops painting its own paper and takes the skin's grammar: 2px
@@ -718,6 +860,30 @@ window.__ModuleLoader__.load({
       '.tb-cel .tb-barsCap{color:color-mix(in srgb,var(--sk-ink) 55%,transparent)}',
       '.tb-cel .tb-barTip{border:var(--sk-outline);border-color:var(--sk-ink);border-radius:10px;box-shadow:4px 4px 0 var(--sk-cast)}',
       '.tb-cel .tb-barTipTitle{color:var(--sk-ink)}',
+      // The horn is drawn like the rest of the board once a skin paints: an ink
+      // stamp with a hard cast, and a bubble that is a paper panel rather than a
+      // platform toast. The katakana hit, action lines and halftone corner are
+      // the only anime vocabulary; all three are decoration and take no pointer.
+      '.tb-cel .tb-shout{padding:0;border:0;background:transparent;color:var(--sk-ink);gap:8px}',
+      '.tb-cel .tb-shout:hover{background:transparent;color:var(--sk-ink)}',
+      '.tb-cel .tb-shout:active{transform:none}',
+      '.tb-cel .tb-shoutSeal{width:28px;height:28px;border:var(--sk-outline);border-color:var(--sk-ink);border-radius:3px;background:var(--dsw-alias-bg-layer-1);color:var(--sk-pink);font-family:"Chalkboard SE","Comic Sans MS","Arial Rounded MT Bold",system-ui,sans-serif;font-size:16px;font-weight:700;box-shadow:2px 2px 0 var(--sk-cast);transform:rotate(-4deg);transition:transform 160ms cubic-bezier(.2,1.3,.4,1),box-shadow 160ms cubic-bezier(.2,1.3,.4,1)}',
+      '.tb-cel .tb-shout:hover .tb-shoutSeal{transform:rotate(2deg) translate(-1px,-1px);box-shadow:4px 4px 0 var(--sk-pink)}',
+      '.tb-cel .tb-shout:active .tb-shoutSeal{transform:translate(2px,2px) rotate(-1deg);box-shadow:0 0 0 transparent}',
+      '.tb-cel .tb-shoutLabel{font-family:"Chalkboard SE","Comic Sans MS","Arial Rounded MT Bold","Sakuga Display",system-ui,sans-serif;font-size:11px;font-weight:700;line-height:16px;color:var(--sk-ink)}',
+      '.tb-cel .tb-shoutCount{background:var(--sk-pink);color:var(--sk-paper);border:1.5px solid var(--sk-ink);font-family:"Chalkboard SE","Comic Sans MS",system-ui,sans-serif;box-shadow:1px 1px 0 var(--sk-ink)}',
+      '.tb-cel .tb-shoutBubble{width:min(348px,calc(100vw - 48px));padding:11px 13px 13px;border:var(--sk-outline);border-color:var(--sk-ink);border-radius:3px 15px 15px 15px;background:var(--sk-paper);box-shadow:7px 7px 0 var(--sk-pink);color:var(--sk-ink)}',
+      '.tb-cel .tb-shoutBubble::before{content:"";position:absolute;left:24px;top:-9px;width:14px;height:14px;background:var(--sk-paper);border-left:2px solid var(--sk-ink);border-top:2px solid var(--sk-ink);transform:rotate(45deg)}',
+      '.tb-cel .tb-shoutTag{position:relative;z-index:1;padding:0 6px;border-radius:0;background:var(--sk-ink);color:var(--sk-paper);font-family:"Chalkboard SE","Comic Sans MS",system-ui,sans-serif;font-size:9.5px;font-weight:700;line-height:17px;letter-spacing:.04em;transform:rotate(-1.5deg);box-shadow:2px 2px 0 var(--sk-cast)}',
+      '.tb-cel .tb-shoutBubble[data-speaker="self"] .tb-shoutTag{background:var(--sk-line);box-shadow:2px 2px 0 var(--sk-pink)}',
+      '.tb-cel .tb-shoutText{position:relative;z-index:1;margin-top:7px;font-size:13px;line-height:1.62;font-weight:600;letter-spacing:.005em;color:var(--sk-ink)}',
+      '.tb-cel .tb-shoutSfx{display:block;position:absolute;right:10px;top:-20px;z-index:2;color:var(--sk-pink);font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",system-ui,sans-serif;font-size:21px;font-weight:800;line-height:1;letter-spacing:.02em;text-shadow:2px 2px 0 var(--sk-ink);-webkit-text-stroke:1px var(--sk-ink);transform:rotate(-6deg);pointer-events:none;animation:tb-sfxPop .58s cubic-bezier(.2,1.5,.4,1) both}',
+      '@keyframes tb-sfxPop{0%{opacity:0;transform:scale(.2) rotate(-18deg)}62%{opacity:1;transform:scale(1.16) rotate(3deg)}100%{opacity:1;transform:scale(1) rotate(-6deg)}}',
+      '.tb-cel .tb-shoutDots{display:block;position:absolute;right:7px;bottom:7px;width:58px;height:28px;background-image:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--sk-ink) 32%,transparent) 1px,transparent 1.6px);background-size:5px 5px;opacity:.7;pointer-events:none;-webkit-mask-image:linear-gradient(160deg,transparent 8%,#000 90%);mask-image:linear-gradient(160deg,transparent 8%,#000 90%)}',
+      '.tb-cel .tb-shoutSlash{display:block;position:absolute;left:-19px;top:22px;width:14px;height:5px;background:var(--sk-pink);transform:skewX(-34deg);box-shadow:0 10px 0 var(--sk-pink),0 20px 0 var(--sk-ink);pointer-events:none;animation:tb-shoutSlash .42s ease-out both}',
+      '@keyframes tb-shoutSlash{0%{opacity:0;transform:skewX(-34deg) translateX(12px)}60%{opacity:1}100%{opacity:1;transform:skewX(-34deg) translateX(0)}}',
+      '.tb-cel .tb-shoutBurst{display:block;position:absolute;left:2px;top:26px;width:300px;height:300px;z-index:0;background:repeating-conic-gradient(from 2deg,color-mix(in srgb,var(--sk-ink) 40%,transparent) 0 1.1deg,transparent 1.1deg 8.4deg);-webkit-mask-image:radial-gradient(circle at 42% 36%,transparent 0 34%,#000 62%,transparent 78%);mask-image:radial-gradient(circle at 42% 36%,transparent 0 34%,#000 62%,transparent 78%);opacity:0;pointer-events:none;animation:tb-shoutBurst .72s ease-out both}',
+      '@keyframes tb-shoutBurst{0%{opacity:0;transform:scale(.45) rotate(-5deg)}30%{opacity:.64}100%{opacity:0;transform:scale(1.12) rotate(5deg)}}',
       '.tb-cel .tb-fold{color:var(--sk-ink)}',
       '.tb-cel .tb-fold:hover{background:color-mix(in srgb,var(--sk-ink) 10%,var(--dsw-alias-bg-layer-1))}',
       '.tb-cel .tb-finMark{background:var(--sk-ink)}',
@@ -774,6 +940,10 @@ window.__ModuleLoader__.load({
       '[data-dsh-tb-rail][data-dsh-tb-unread]{position:relative}',
       '[data-dsh-tb-rail][data-dsh-tb-unread]::after{position:absolute;order:0;margin:0;inset-block-start:-3px;inset-inline-end:-3px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;font-size:10px;box-shadow:1.5px 1px 0 var(--sk-pink,transparent);z-index:1}',
       '@media (prefers-reduced-motion: reduce){[data-dsh-tb-unread]::after{transition:none}}',
+      // The cel layer is declared after the earlier reduced-motion block, so
+      // its decorations need this final word: static bubble, no SFX pop, no
+      // action lines, no burst.
+      '@media (prefers-reduced-motion: reduce){.tb-cel .tb-shoutBubble,.tb-cel .tb-shoutSfx,.tb-cel .tb-shoutSlash{animation:none}.tb-cel .tb-shoutBurst{animation:none;display:none}}',
     ].join('')
 
     /** Insert the panel stylesheet once; the disposer removes it with the plugin. */
@@ -1216,6 +1386,8 @@ window.__ModuleLoader__.load({
     const EMPTY_ARCHIVED = []
     /** No ripples in flight; a stable identity keeps the band from repainting for it. */
     const EMPTY_RIPPLES = []
+    /** No failed turn-count probes; a stable identity for the same reason. */
+    const EMPTY_TURN_ERRORS = {}
     /** Stable identity for "nothing read yet", so the badge hook never churns. */
     const EMPTY_SEEN = {}
     /** The workspace registry before it loads: no projects, nothing archived. */
@@ -1559,6 +1731,24 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * The settled turn count from the `sessionStats` projection. Unlike
+     * `tokenUsage`, that key is excluded from list summaries because its state
+     * grows with the log; the board therefore reads it only after the hovered
+     * bar asks the client's Session store for that Session's complete face.
+     * `turns` counts settled turns (`step/end`), which is the number a person
+     * means by "我发了几条" for this board.
+     */
+    function turnCountOf(row) {
+      if (row === null || row === undefined) return undefined
+      const values = row.projectionValues
+      if (values === null || values === undefined) return undefined
+      const stats = values.sessionStats
+      if (stats === null || stats === undefined) return undefined
+      const turns = stats.turns
+      return typeof turns === 'number' && Number.isFinite(turns) && turns >= 0 ? turns : undefined
+    }
+
+    /**
      * The whole roster's spend in one pass: a grand total, a per-Session map the
      * cards read, and the strip of recent Sessions the band draws. Every row
      * counts here — a subagent's turns are billed too, and an archived project
@@ -1590,7 +1780,7 @@ window.__ModuleLoader__.load({
         if (row.origin === 'subagent' || row.blank === true) continue
         if (typeof row.updatedAt !== 'number') continue
         if (row.updatedAt >= todayStart && putAway.has(id) === false) todayFinishes += 1
-        recent.push({ id, title: titleOf(row, t), at: row.updatedAt, tokens: tokens.total })
+        recent.push({ id, title: titleOf(row, t), at: row.updatedAt, tokens: tokens.total, turns: turnCountOf(row) })
       }
       const prompt = all.uncachedInputTokens + all.cacheReadTokens + all.cacheWriteTokens
       all.total = prompt + all.outputTokens
@@ -2778,8 +2968,11 @@ window.__ModuleLoader__.load({
     function TokenBand(props) {
       const t = props.t
       // The bar under the pointer, if any. A 5px target gets no native tooltip
-      // worth waiting for, so the card is drawn by this component.
-      const [hovered, setHovered] = React.useState(null)
+      // worth waiting for, so the card is drawn by this component. The pointer
+      // stores an id, not the item: the roster re-reads every second and the
+      // turn count lands after the card is already open, so the card must be
+      // rebuilt from the current bar rather than from the hovered snapshot.
+      const [hoveredId, setHoveredId] = React.useState(null)
       const tokens = props.tokens
       const all = tokens !== undefined && tokens !== null ? tokens.all : undefined
       const hasMeter = all !== undefined && all.sessions > 0
@@ -2798,13 +2991,14 @@ window.__ModuleLoader__.load({
           .slice(0, 3)
           .map((item) => item.id),
       )
+      const hovered = hoveredId === null ? null : bars.find((item) => item.id === hoveredId) ?? null
       // A bar can leave the strip while its card is open (the roster re-reads
       // every second); drop the card rather than describing a gone bar.
       React.useEffect(() => {
-        if (hovered === null) return
-        if (bars.some((item) => item.id === hovered.id)) return
-        setHovered(null)
-      }, [bars, hovered])
+        if (hoveredId === null) return
+        if (bars.some((item) => item.id === hoveredId)) return
+        setHoveredId(null)
+      }, [bars, hoveredId])
       const folded = props.folded === true
       // One sentence for assistive tech and the hover tooltip: the visual line
       // is four spans separated by flex gaps, which a reader would otherwise
@@ -2897,9 +3091,15 @@ window.__ModuleLoader__.load({
                       className:
                         'tb-bar' + (hot.has(item.id) ? ' hot' : '') + (item.tokens === 0 ? ' is-empty' : ''),
                       style: { height: Math.max(2, Math.round((34 * item.tokens) / peak)) + 'px' },
-                      onMouseEnter: () => setHovered(item),
-                      onMouseLeave: () =>
-                        setHovered((current) => (current !== null && current.id === item.id ? null : current)),
+                      onMouseEnter: () => {
+                        setHoveredId(item.id)
+                        // The turn count is not a summary projection, so it is
+                        // not on the roster row until this Session is asked for
+                        // its complete face. One request per hovered Session;
+                        // the client's projection store caches the answer.
+                        if (typeof props.onPeek === 'function') props.onPeek(item.id)
+                      },
+                      onMouseLeave: () => setHoveredId((current) => (current === item.id ? null : current)),
                     }),
                   ),
                 ),
@@ -2912,10 +3112,21 @@ window.__ModuleLoader__.load({
                       h(
                         'span',
                         { className: 'tb-barTipMeta' },
-                        t('band.barMeta', {
-                          tokens: formatTokenExact(hovered.tokens),
-                          ago: formatAgo(props.now - hovered.at, t),
-                        }),
+                        hovered.turns !== undefined
+                          ? t('band.barTurns', {
+                              n: hovered.turns,
+                              tokens: formatTokenExact(hovered.tokens),
+                            })
+                          : t('band.barMeta', { tokens: formatTokenExact(hovered.tokens) }),
+                      ),
+                      h(
+                        'span',
+                        { className: 'tb-barTipMeta' },
+                        hovered.turns !== undefined
+                          ? t('band.barAgo', { ago: formatAgo(props.now - hovered.at, t) })
+                          : props.turnErrors !== undefined && props.turnErrors[hovered.id] === true
+                            ? t('band.barTurnsUnavailable')
+                            : t('band.barTurnsPending'),
                       ),
                     ),
               ),
@@ -2936,6 +3147,11 @@ window.__ModuleLoader__.load({
 
     function TaskBoardPage(props) {
       const t = props.t
+      // The horn's callback must stay identity-stable: this page re-renders
+      // every second, and an unstable callback would re-arm the one-shot
+      // introduction timer forever.
+      const tRef = React.useRef(t)
+      tRef.current = t
       const client = props.client
       const list = useRoster(props)
       const statuses = useStatuses(props)
@@ -2989,6 +3205,18 @@ window.__ModuleLoader__.load({
       const finishedIds = React.useRef(null)
       const rippleSeq = React.useRef(0)
       const rippleTimers = React.useRef(new Set())
+      // Bars whose complete projection face has been requested, and the ones
+      // that answered without a turn count. The hover card shows "counting…"
+      // until the roster carries the value, then the number.
+      const [turnErrors, setTurnErrors] = React.useState(EMPTY_TURN_ERRORS)
+      const turnPeeked = React.useRef(new Set())
+      // The desk horn: the line currently on screen, its timer, and the id of
+      // the previous line so two presses do not repeat the same joke.
+      const [shout, setShout] = React.useState(null)
+      const shoutTimer = React.useRef(0)
+      const shoutSeq = React.useRef(0)
+      const lastShoutId = React.useRef('')
+      const shoutMetricsRef = React.useRef({ unread: 0, running: 0, queued: 0, finished: 0, tokens: 0, sessions: 0 })
 
       const refresh = React.useCallback(() => {
         const at = Date.now()
@@ -3003,6 +3231,40 @@ window.__ModuleLoader__.load({
           })
           .catch(() => setHostDown(true))
       }, [client])
+
+      /**
+       * Ask the Session store for one Session's complete projection face. The
+       * list row carries summaries only — `sessionStats` is deliberately not
+       * one, because it grows with the log — so the tab's turn count exists in
+       * the browser only after this read. The store dedupes in-flight reads and
+       * keeps the answer, and the roster republishes the row, which is what
+       * makes `hovered.turns` appear without this page holding a second store.
+       */
+      const peekTurns = React.useCallback(
+        (id) => {
+          if (typeof id !== 'string' || id === '' || turnPeeked.current.has(id)) return
+          turnPeeked.current.add(id)
+          const api = props.sessionApi
+          if (api === null || api === undefined || typeof api.refreshProjections !== 'function') {
+            setTurnErrors((current) => (current[id] === true ? current : { ...current, [id]: true }))
+            return
+          }
+          let settled = false
+          const timer = window.setTimeout(() => {
+            if (settled) return
+            setTurnErrors((current) => (current[id] === true ? current : { ...current, [id]: true }))
+          }, 1600)
+          Promise.resolve(api.refreshProjections(id))
+            .catch(() => {
+              setTurnErrors((current) => (current[id] === true ? current : { ...current, [id]: true }))
+            })
+            .finally(() => {
+              settled = true
+              window.clearTimeout(timer)
+            })
+        },
+        [props.sessionApi],
+      )
 
       React.useEffect(() => {
         refresh()
@@ -3041,7 +3303,73 @@ window.__ModuleLoader__.load({
       // the roster, not un-spending, and is read as zero.
       const totalTokens = board.tokens.all.total
       const runningCount = board.running.length
+      const unreadCount = board.finished.length
       runningRef.current = runningCount
+
+      // What the horn may talk about. A ref, not a memo dependency: the shout
+      // callback is called from a timer and from a click, and both must read the
+      // board as it is at that moment rather than as it was when they were
+      // scheduled.
+      shoutMetricsRef.current = {
+        unread: board.finished.length,
+        running: runningCount,
+        queued: board.queued.length,
+        finished: board.tokens.all.todayFinishes,
+        tokens: totalTokens,
+        sessions: board.tokens.all.sessions,
+      }
+
+      /** Put one fitting line on screen and start its dismissal timer. */
+      const fireShout = React.useCallback(() => {
+        const metrics = shoutMetricsRef.current
+        const line = pickShout(metrics, lastShoutId.current)
+        if (line === null) return
+        lastShoutId.current = line.id
+        shoutSeq.current += 1
+        setShout({
+          id: line.id,
+          key: shoutSeq.current,
+          speaker: line.speaker,
+          sfx: line.sfx,
+          text: tRef.current(line.key, {
+            u: metrics.unread,
+            r: metrics.running,
+            q: metrics.queued,
+            tok: formatTokenCount(metrics.tokens),
+          }),
+        })
+        // Any shout — clicked or introduced — starts the introduction cooldown,
+        // so a manual press is not immediately followed by an automatic one.
+        try {
+          window.sessionStorage.setItem(SHOUT_AUTO_KEY, String(Date.now()))
+        } catch {}
+        window.clearTimeout(shoutTimer.current)
+        shoutTimer.current = window.setTimeout(() => setShout(null), reduced ? 6000 : 4600)
+      }, [reduced])
+
+      // The horn introduces itself once on a busy board, then waits to be
+      // pressed. The cooldown is per tab and short enough to feel alive without
+      // shouting every time the page is reopened.
+      React.useEffect(() => {
+        if (reduced) return () => {}
+        let last = 0
+        try {
+          last = Number(window.sessionStorage.getItem(SHOUT_AUTO_KEY)) || 0
+        } catch {}
+        if (Date.now() - last < SHOUT_AUTO_COOLDOWN_MS) return () => {}
+        const timer = window.setTimeout(() => {
+          if (shoutMetricsRef.current.unread < 3) return
+          let recent = 0
+          try {
+            recent = Number(window.sessionStorage.getItem(SHOUT_AUTO_KEY)) || 0
+          } catch {}
+          if (Date.now() - recent < SHOUT_AUTO_COOLDOWN_MS) return
+          fireShout()
+        }, 1600)
+        return () => window.clearTimeout(timer)
+      }, [fireShout, reduced])
+
+      React.useEffect(() => () => window.clearTimeout(shoutTimer.current), [])
 
       React.useEffect(() => {
         const previous = rateRef.current
@@ -3156,7 +3484,58 @@ window.__ModuleLoader__.load({
           h(
             'header',
             { className: 'tb-heading' },
-            h('div', null, h('h1', null, t('panel'))),
+            h(
+              'div',
+              { className: 'tb-headingTitle' },
+              h('h1', null, t('panel')),
+              h(
+                'div',
+                { className: 'tb-shoutWrap' },
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'tb-shout',
+                    'data-alert': unreadCount >= 3 ? '1' : '0',
+                    title: t('shout.aria'),
+                    'aria-label': t('shout.aria'),
+                    onClick: fireShout,
+                  },
+                  h(
+                    'span',
+                    { className: 'tb-shoutSeal', 'aria-hidden': true },
+                    t('shout.seal'),
+                    unreadCount > 0
+                      ? h('span', { className: 'tb-shoutCount' }, unreadCount > 99 ? '99+' : unreadCount)
+                      : null,
+                  ),
+                  h('span', { className: 'tb-shoutLabel' }, t('shout.button')),
+                ),
+                shout === null
+                  ? null
+                  : h(
+                      'div',
+                      {
+                        key: shout.key,
+                        className: 'tb-shoutBubble',
+                        'data-speaker': shout.speaker,
+                        role: 'status',
+                        title: t('shout.dismiss'),
+                        onClick: () => setShout(null),
+                      },
+                      h('span', { className: 'tb-shoutSfx', 'aria-hidden': true }, shout.sfx),
+                      h('span', { className: 'tb-shoutBurst', 'aria-hidden': true }),
+                      h(
+                        'span',
+                        { className: 'tb-shoutTag' },
+                        shout.speaker === 'self' ? t('shout.self') : t('shout.boss'),
+                      ),
+                      h('p', { className: 'tb-shoutText' }, shout.text),
+                      h('span', { className: 'tb-shoutDots', 'aria-hidden': true }),
+                      h('span', { className: 'tb-shoutSlash', 'aria-hidden': true }),
+                    ),
+              ),
+            ),
             h(
               'div',
               { className: 'tb-clock' },
@@ -3196,6 +3575,8 @@ window.__ModuleLoader__.load({
             folded,
             reduced,
             locale: pageLocale(),
+            turnErrors,
+            onPeek: peekTurns,
             onToggle: toggleBand,
           }),
         ),
@@ -3376,6 +3757,10 @@ window.__ModuleLoader__.load({
             locale: NS,
             inject: () => ({
               client,
+              // The client's Session store is the one thing that can serve a
+              // Session's complete projection face (turn count included) without
+              // opening its conversation; the band asks for it on hover.
+              sessionApi: ctx.sessions,
               list: ctx.sessions.list,
               workspaceList: ctx.workspaces.list,
               seenStore,
