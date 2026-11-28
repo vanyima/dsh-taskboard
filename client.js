@@ -3516,6 +3516,30 @@ window.__ModuleLoader__.load({
         return () => window.clearTimeout(timer)
       }, [fireShout, reduced])
 
+      // The bubble is a remark, not a modal: a press anywhere else puts it away,
+      // and so does Escape. The press that dismisses it is not swallowed — a
+      // click on a card behind the bubble still opens that card, because this
+      // listens on the capture phase of `pointerdown` and never cancels it. The
+      // horn itself is left alone so pressing it again re-rolls instead of
+      // closing what it just opened.
+      React.useEffect(() => {
+        if (shout === null) return () => {}
+        const away = (event) => {
+          const target = event.target
+          if (target instanceof Element && (target.closest('.tb-shoutBubble') || target.closest('.tb-shout'))) return
+          setShout(null)
+        }
+        const escape = (event) => {
+          if (event.key === 'Escape') setShout(null)
+        }
+        document.addEventListener('pointerdown', away, true)
+        document.addEventListener('keydown', escape, true)
+        return () => {
+          document.removeEventListener('pointerdown', away, true)
+          document.removeEventListener('keydown', escape, true)
+        }
+      }, [shout])
+
       React.useEffect(() => () => window.clearTimeout(shoutTimer.current), [])
 
       React.useEffect(() => {
