@@ -292,11 +292,11 @@ window.__ModuleLoader__.load({
       // own numbers. Every line is written to be read aloud, so the numbers
       // stay in the sentence instead of moving into a caption.
       'shout.button': '被催一下',
-      'shout.aria': '让工位喇叭喊一句',
+      'shout.aria': '悬停让工位喇叭喊一句',
       'shout.seal': '催',
       'shout.boss': '监工',
       'shout.self': '打工人',
-      'shout.dismiss': '点一下收起',
+      'shout.dismiss': '点空白处或移开即收起',
       'shout.l1': '{u} 个未读堆在工位上，你是打算等它们自己发酵成老坛酸菜吗？',
       'shout.l2': '未读 {u} 条，工位快被你坐成考古现场了，挖一挖？',
       'shout.l3': '你攒了 {u} 个未读，是想集齐七个召唤神龙，还是想召唤年终奖？',
@@ -423,11 +423,11 @@ window.__ModuleLoader__.load({
       'band.bar': '{title}: {tokens} tokens',
       'band.noMeter': 'token meter not mounted',
       'shout.button': 'Get yelled at',
-      'shout.aria': 'Ask the desk horn to shout',
+      'shout.aria': 'Hover to let the desk horn shout',
       'shout.seal': '!',
       'shout.boss': 'The boss',
       'shout.self': 'Inner voice',
-      'shout.dismiss': 'Click to dismiss',
+      'shout.dismiss': 'Click outside or move away to dismiss',
       'shout.l1': '{u} unread are piled on your desk. Waiting for them to ferment into kimchi?',
       'shout.l2': '{u} unread. Your desk is now an archaeological site. Start digging.',
       'shout.l3': 'You saved {u} unread — collecting seven to summon a dragon, or a bonus?',
@@ -3467,7 +3467,9 @@ window.__ModuleLoader__.load({
       }
 
       /** Put one fitting line on screen and start its dismissal timer. */
-      const fireShout = React.useCallback(() => {
+      // A hovered or focused bubble stays until the pointer or the focus leaves;
+      // only the one the board volunteers on load puts itself away on a timer.
+      const fireShout = React.useCallback((autoHide = false) => {
         const metrics = shoutMetricsRef.current
         const line = pickShout(metrics, lastShoutId.current)
         if (line === null) return
@@ -3491,7 +3493,7 @@ window.__ModuleLoader__.load({
           window.sessionStorage.setItem(SHOUT_AUTO_KEY, String(Date.now()))
         } catch {}
         window.clearTimeout(shoutTimer.current)
-        shoutTimer.current = window.setTimeout(() => setShout(null), reduced ? 6000 : 4600)
+        if (autoHide) shoutTimer.current = window.setTimeout(() => setShout(null), reduced ? 6000 : 4600)
       }, [reduced])
 
       // The horn introduces itself once on a busy board, then waits to be
@@ -3511,7 +3513,7 @@ window.__ModuleLoader__.load({
             recent = Number(window.sessionStorage.getItem(SHOUT_AUTO_KEY)) || 0
           } catch {}
           if (Date.now() - recent < SHOUT_AUTO_COOLDOWN_MS) return
-          fireShout()
+          fireShout(true)
         }, 1600)
         return () => window.clearTimeout(timer)
       }, [fireShout, reduced])
@@ -3661,7 +3663,25 @@ window.__ModuleLoader__.load({
               h('h1', null, t('panel')),
               h(
                 'div',
-                { className: 'tb-shoutWrap' },
+                {
+                  className: 'tb-shoutWrap',
+                  // Hover or focus is the whole trigger: the bubble follows the
+                  // pointer in and leaves with it. The bubble lives inside this
+                  // wrapper, so reading it — or selecting its text — does not
+                  // count as leaving.
+                  onMouseEnter: () => {
+                    if (shout === null) fireShout(false)
+                  },
+                  onMouseLeave: () => setShout(null),
+                  onFocus: () => {
+                    if (shout === null) fireShout(false)
+                  },
+                  onBlur: (event) => {
+                    const next = event.relatedTarget
+                    if (next instanceof Node && event.currentTarget.contains(next)) return
+                    setShout(null)
+                  },
+                },
                 h(
                   'button',
                   {
@@ -3670,7 +3690,7 @@ window.__ModuleLoader__.load({
                     'data-alert': unreadCount >= 3 ? '1' : '0',
                     title: t('shout.aria'),
                     'aria-label': t('shout.aria'),
-                    onClick: fireShout,
+                    onClick: () => fireShout(false),
                   },
                   h(
                     'span',
