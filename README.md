@@ -141,22 +141,21 @@ dsh plugin --profile desktop add "link:$PWD"
 
 这个包没有构建步骤、没有运行时依赖（浏览器半端只 `require('react')`，由宿主提供），所以整包就是一个可以直接搬走的东西：`npm pack` 出来的 `.tgz` 约 61KB / 8 个文件（`index.js`、`client.js`、`cordis.patch.yml`、`locale/*.json`、`icon.svg`、`README.md`、`package.json`）。
 
-本插件放在公开集合仓库 **https://github.com/vanyima/dsh-plugins** 的 `dsh-taskboard/` 子目录里；另有一个内容相同的独立包仓库 **https://github.com/vanyima/dsh-taskboard**（仓库根就是本目录）。
+这个包放在公开仓库 **https://github.com/vanyima/dsh-taskboard**（仓库根就是本目录，`package.json` 在根上），所以最省事的给法是直接把地址发过去。
 
 | 方式 | 你给朋友什么 | 朋友的安装 spec |
 | --- | --- | --- |
-| **集合仓库子目录**（推荐） | 仓库地址 `https://github.com/vanyima/dsh-plugins` 里的 `dsh-taskboard/` | `github:vanyima/dsh-plugins#path:/dsh-taskboard` |
-| **独立包仓库** | 仓库地址 `https://github.com/vanyima/dsh-taskboard` | `github:vanyima/dsh-taskboard` |
+| **Git 仓库**（推荐） | 仓库地址 `https://github.com/vanyima/dsh-taskboard` | `github:vanyima/dsh-taskboard` |
 | **压缩包** | `dsh-taskboard-<版本>.tgz` 一个文件，微信 / 网盘 / 邮件都行 | 该文件在他的电脑上的**绝对路径**，如 `/Users/他的用户名/Downloads/dsh-taskboard-0.2.0.tgz` |
 | **拷贝目录** | 整个目录（同一台机器时） | 目录的绝对路径，或 `link:<绝对路径>` |
 
 三种都给装过，装出来都是 `@local/dsh-taskboard 0.2.0`、`client.js` 与源码逐字节相同：
 
-- `pnpm add github:vanyima/dsh-plugins#path:/dsh-taskboard` —— 3.5 秒；
 - `pnpm add github:vanyima/dsh-taskboard` —— 43.5 秒（含首次克隆）；
-- `pnpm add <tgz 的绝对路径>` —— 0.7 秒。
+- `pnpm add <tgz 的绝对路径>` —— 0.7 秒；
+- `pnpm add link:<本目录的绝对路径>` —— 不下载，直接链到源码。
 
-**子目录要用 `#path:` 写法**：插件管理器只接受「包名 / git spec / 压缩包 / 本地绝对路径」四类 spec，GitHub 网页那种 `/tree/main/dsh-taskboard` 地址会被判非法；`github:owner/repo#path:/子目录` 会被原样交给 pnpm，pnpm 认这个写法。
+spec 只认四类：包名、git spec、`.tgz`、本地绝对路径。GitHub 网页那种 `/tree/main/...` 子目录地址会被判非法，因为这个包根就在仓库根上，不需要子目录写法。
 
 朋友侧的操作（三种方式都一样）：
 
