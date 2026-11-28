@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Task board",
+    "description": "Every Session on one page: unread handoffs (and any Session you marked unread by hand, however long ago it finished), running work, and queued turns with live status and durations; queued plugin installs waiting for the Agents show up there too, and a Session that scheduled tasks deliver into carries a \"Scheduled\" chip. A consumption band along the bottom edge reads the token split, the last 30 Sessions, and the burn rate."
+  }
+}
