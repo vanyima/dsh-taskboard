@@ -195,9 +195,15 @@ window.__ModuleLoader__.load({
       'col.finished': '未读',
       'col.running': '运行中',
       'col.queued': '排队中',
-      'empty.finished': '没有未读的会话',
-      'empty.running': '没有正在运行的会话',
-      'empty.queued': '没有排队等待的任务',
+      'empty.finished': '工位干净得能反光',
+      'empty.finished.sub': '没有未读，今天不欠债',
+      'empty.finished.sfx': 'すっきり',
+      'empty.running': '机器在午休',
+      'empty.running.sub': '没有会话在跑，摸会儿鱼也没人知道',
+      'empty.running.sfx': 'シーン…',
+      'empty.queued': '队伍空了，前面没人',
+      'empty.queued.sub': '没有排队，今天不用等谁开工',
+      'empty.queued.sfx': '行列ゼロ',
       'done.clearAll': '全部标记已读',
       'menu.markUnread': '标记为未读',
       'menu.markedUnread': '已标记为未读',
@@ -328,9 +334,15 @@ window.__ModuleLoader__.load({
       'col.finished': 'Unread',
       'col.running': 'Running',
       'col.queued': 'Queued',
-      'empty.finished': 'Nothing unread',
-      'empty.running': 'Nothing is running',
-      'empty.queued': 'Nothing is queued',
+      'empty.finished': 'The desk is clean enough to see your face in',
+      'empty.finished.sub': 'Nothing unread — no debts today',
+      'empty.finished.sfx': 'sukkiri',
+      'empty.running': 'The machines are on lunch',
+      'empty.running.sub': 'Nothing is running — nobody will notice if you slack off',
+      'empty.running.sfx': 'shiiiin…',
+      'empty.queued': 'The queue is empty, nobody is ahead',
+      'empty.queued.sub': 'Nothing waiting — no one to wait for today',
+      'empty.queued.sfx': 'zero queue',
       'done.clearAll': 'Mark all as read',
       'menu.markUnread': 'Mark as unread',
       'menu.markedUnread': 'Marked as unread',
@@ -576,7 +588,17 @@ window.__ModuleLoader__.load({
       '.tb-spin{flex:none;width:10px;height:10px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 26%,transparent);border-top-color:var(--dsw-alias-brand-primary);animation:tb-spin .9s linear infinite}',
       '@keyframes tb-spin{to{transform:rotate(360deg)}}',
       '@media (prefers-reduced-motion: reduce){.tb-spin{animation:none;border-top-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 70%,transparent)}}',
-      '.tb-empty{border:1px dashed var(--dsw-alias-border-l1);border-radius:12px;padding:14px 12px;font-size:12.5px;line-height:18px;text-align:center;color:var(--dsw-alias-label-secondary)}',
+      // An empty lane is still a place: keep the dashed frame, but let a very
+      // faint manga watermark breathe behind the words — a still frame of the
+      // silence, not a second paragraph of copy. Everything decorative is
+      // aria-hidden and prints at 10–16% ink so it never competes with the line.
+      '.tb-empty{position:relative;overflow:hidden;border:1px dashed var(--dsw-alias-border-l1);border-radius:12px;padding:14px 14px 16px;text-align:center;color:var(--dsw-alias-label-secondary);display:flex;flex-direction:column;align-items:center}',
+      '.tb-emptyArt{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:11px}',
+      '.tb-emptySfx{position:absolute;right:9px;top:4px;font-family:"Chalkboard SE","Comic Sans MS","Arial Rounded MT Bold",system-ui,sans-serif;font-size:21px;font-weight:800;line-height:1.1;letter-spacing:.01em;color:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);transform:rotate(-6deg);white-space:nowrap;user-select:none}',
+      '.tb-emptyScreen{position:absolute;left:-18px;bottom:-30px;width:140px;height:104px;background-image:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--dsw-alias-label-primary) 15%,transparent) 1px,transparent 1.6px);background-size:9px 9px;-webkit-mask-image:radial-gradient(closest-side,#000,transparent 74%);mask-image:radial-gradient(closest-side,#000,transparent 74%)}',
+      '.tb-emptyDoodle{position:relative;width:34px;height:34px;margin-bottom:7px;color:color-mix(in srgb,var(--dsw-alias-label-primary) 24%,transparent)}',
+      '.tb-emptyText{position:relative;display:block;font-size:13.5px;font-weight:600;line-height:20px;color:var(--dsw-alias-label-primary)}',
+      '.tb-emptySub{position:relative;display:block;margin-top:3px;font-size:12px;line-height:17px;color:var(--dsw-alias-label-secondary)}',
       '.tb-more{padding:2px 4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}',
       '.tb-projMore{flex:none;padding:7px 12px;font-size:12px;line-height:16px;color:var(--dsw-alias-label-secondary);border-top:1px dashed var(--dsw-alias-border-l1)}',
       '.tb-dot.finished{background:var(--dsw-alias-label-primary)}',
@@ -775,8 +797,8 @@ window.__ModuleLoader__.load({
       '.tb-shoutSeal{position:relative;display:grid;place-items:center;width:22px;height:22px;border-radius:5px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);color:var(--dsw-alias-brand-primary);font-size:13px;font-weight:600;line-height:1}',
       '.tb-shoutLabel{white-space:nowrap}',
       '.tb-shoutCount{position:absolute;top:-6px;right:-7px;min-width:13px;height:13px;padding:0 3px;border-radius:999px;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);font-size:8.5px;font-weight:700;line-height:13px;text-align:center;font-variant-numeric:tabular-nums}',
-      '@keyframes tb-shoutNudge{0%,86%,100%{transform:rotate(0)}90%{transform:rotate(-7deg)}94%{transform:rotate(4deg)}}',
-      '.tb-shout[data-alert="1"] .tb-shoutSeal{animation:tb-shoutNudge 4.2s ease-in-out infinite}',
+      '@keyframes tb-shoutNudge{0%,86%,100%{transform:rotate(-4deg)}90%{transform:rotate(-11deg)}94%{transform:rotate(0)}}',
+      '.tb-shout[data-alert="1"]:not(:hover) .tb-shoutSeal{animation:tb-shoutNudge 4.2s ease-in-out infinite}',
       '.tb-shoutBubble{position:absolute;left:-6px;top:calc(100% + 14px);z-index:2;box-sizing:border-box;width:min(332px,calc(100vw - 48px));margin:0;padding:10px 12px 11px;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-alias-bg-overlay);box-shadow:0 16px 40px rgba(20,16,50,.16);color:var(--dsw-alias-label-primary);text-align:start;cursor:pointer;animation:tb-shoutIn .46s cubic-bezier(.18,1.35,.4,1) both,tb-shoutOut .3s ease-in 4.12s forwards}',
       '.tb-shoutBubble:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:2px}',
       '@keyframes tb-shoutIn{0%{opacity:0;transform:translateY(5px) scale(.62) rotate(-4deg)}55%{opacity:1;transform:translateY(-2px) scale(1.035) rotate(.6deg)}78%{transform:translateY(0) scale(.99) rotate(-1.1deg)}100%{opacity:1;transform:translateY(0) scale(1) rotate(-.8deg)}}',
@@ -784,7 +806,7 @@ window.__ModuleLoader__.load({
       '.tb-shoutTag{display:inline-block;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,transparent);color:var(--dsw-alias-brand-primary);font-size:9px;font-weight:600;line-height:15px;letter-spacing:.06em}',
       '.tb-shoutText{margin:6px 0 0;font-size:13px;line-height:1.55;font-weight:500;letter-spacing:.01em}',
       '.tb-shoutSfx,.tb-shoutDots,.tb-shoutSlash,.tb-shoutBurst{display:none}',
-      '@media (prefers-reduced-motion: reduce){.tb-shout[data-alert="1"] .tb-shoutSeal{animation:none}.tb-shoutBubble,.tb-cel .tb-shoutBubble{animation:none}.tb-shoutSfx,.tb-cel .tb-shoutSfx{animation:none}.tb-shoutSlash,.tb-cel .tb-shoutSlash{animation:none}.tb-shoutBurst,.tb-cel .tb-shoutBurst{display:none;animation:none}}',
+      '@media (prefers-reduced-motion: reduce){.tb-shout[data-alert="1"]:not(:hover) .tb-shoutSeal{animation:none}.tb-shoutBubble,.tb-cel .tb-shoutBubble{animation:none}.tb-shoutSfx,.tb-cel .tb-shoutSfx{animation:none}.tb-shoutSlash,.tb-cel .tb-shoutSlash{animation:none}.tb-shoutBurst,.tb-cel .tb-shoutBurst{display:none;animation:none}}',
       // ── Drawn surfaces ────────────────────────────────────────────────────
       // When the active skin paints (the Sakuga skin declares --sk-* on <body>),
       // the board stops painting its own paper and takes the skin's grammar: 2px
@@ -833,6 +855,8 @@ window.__ModuleLoader__.load({
       '.tb-cel .tb-rowAttention{background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 13%,transparent)}',
       '.tb-cel .tb-rowAttention:hover{background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 18%,transparent)}',
       '.tb-cel .tb-empty{border:1.5px dashed color-mix(in srgb,var(--sk-ink) 32%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent)}',
+      '.tb-cel .tb-emptySfx{color:color-mix(in srgb,var(--sk-ink) 15%,transparent)}',
+      '.tb-cel .tb-emptyDoodle{color:color-mix(in srgb,var(--sk-ink) 17%,transparent)}',
       '.tb-cel .tb-more{color:var(--dsw-alias-label-secondary)}',
       '.tb-cel .tb-sweep{color:var(--sk-ink);border:1.5px solid var(--sk-ink);background:var(--dsw-alias-bg-layer-1)}',
       '.tb-cel .tb-sweep:hover:not(:disabled){background:color-mix(in srgb,var(--sk-ink) 8%,var(--dsw-alias-bg-layer-1))}',
@@ -2791,6 +2815,56 @@ window.__ModuleLoader__.load({
       )
     }
 
+    /**
+     * The watermark inside an empty lane. Three lanes go quiet in three
+     * different moods, so each gets its own doodle and a katakana sound effect
+     * at 10–15% ink — enough to read as a manga panel of silence, not enough to
+     * compete with the one line of copy above it. Everything here is
+     * decorative and aria-hidden; the lane itself stays a plain bordered box.
+     */
+    const EMPTY_DOODLES = {
+      finished: ['M24 7l3.7 12.3L40 23l-12.3 3.7L24 39l-3.7-12.3L8 23l12.3-3.7z', 'M12 9l3.5 3.5', 'M36 9l-3.5 3.5'],
+      running: [
+        'M14 22h18v9a6 6 0 0 1-6 6h-6a6 6 0 0 1-6-6z',
+        'M32 25h3a4 4 0 0 1 0 8h-3',
+        'M20 13c0 2 2 2 2 4',
+        'M26 11c0 2 2 2 2 4',
+      ],
+      queued: ['M8 15h32v18H8z', 'M19 15v18', 'M24 21h11', 'M24 27h7'],
+    }
+
+    function EmptyState(props) {
+      const kind = props.kind
+      const t = props.t
+      const paths = EMPTY_DOODLES[kind] ?? EMPTY_DOODLES.finished
+      return h(
+        'div',
+        { className: 'tb-empty', 'data-kind': kind },
+        h(
+          'span',
+          { className: 'tb-emptyArt', 'aria-hidden': true },
+          h('span', { className: 'tb-emptyScreen' }),
+          h('span', { className: 'tb-emptySfx' }, t('empty.' + kind + '.sfx')),
+        ),
+        h(
+          'svg',
+          {
+            className: 'tb-emptyDoodle',
+            viewBox: '0 0 48 48',
+            fill: 'none',
+            stroke: 'currentColor',
+            strokeWidth: 1.7,
+            strokeLinecap: 'round',
+            strokeLinejoin: 'round',
+            'aria-hidden': true,
+          },
+          paths.map((d, index) => h('path', { key: index, d })),
+        ),
+        h('span', { className: 'tb-emptyText' }, t('empty.' + kind)),
+        h('span', { className: 'tb-emptySub' }, t('empty.' + kind + '.sub')),
+      )
+    }
+
     function BoardColumn(props) {
       const t = props.t
       const kind = props.kind
@@ -2835,7 +2909,7 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'tb-colBody' },
           items.length === 0
-            ? h('div', { className: 'tb-empty' }, t('empty.' + kind))
+            ? h(EmptyState, { kind, t })
             : groups !== undefined
               ? groups.map((group) =>
                   h(ProjectGroup, {
@@ -3249,19 +3323,27 @@ window.__ModuleLoader__.load({
             setTurnErrors((current) => (current[id] === true ? current : { ...current, [id]: true }))
             return
           }
-          let settled = false
+          // If the read resolves but the projection face still has no
+          // `sessionStats` (a shell with the unit absent, or a migration-cached
+          // face), no later event will bring the number: after this grace the
+          // card must say so instead of "counting…" forever.
           const timer = window.setTimeout(() => {
-            if (settled) return
             setTurnErrors((current) => (current[id] === true ? current : { ...current, [id]: true }))
           }, 1600)
-          Promise.resolve(api.refreshProjections(id))
-            .catch(() => {
-              setTurnErrors((current) => (current[id] === true ? current : { ...current, [id]: true }))
-            })
-            .finally(() => {
-              settled = true
-              window.clearTimeout(timer)
-            })
+          let pending
+          try {
+            pending = api.refreshProjections(id)
+          } catch {
+            window.clearTimeout(timer)
+            turnPeeked.current.delete(id)
+            setTurnErrors((current) => (current[id] === true ? current : { ...current, [id]: true }))
+            return
+          }
+          Promise.resolve(pending).catch(() => {
+            window.clearTimeout(timer)
+            turnPeeked.current.delete(id)
+            setTurnErrors((current) => (current[id] === true ? current : { ...current, [id]: true }))
+          })
         },
         [props.sessionApi],
       )
