@@ -1,0 +1,6 @@
+# The Host half only tracks live run timings; the row exists so the package is
+# part of the Loader tree, which is what makes dsh-client-modules serve its
+# browser half to the page.
+- insert:
+    - id: dsh-taskboard
+      name: '@local/dsh-taskboard'
