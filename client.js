@@ -58,6 +58,13 @@ window.__ModuleLoader__.load({
      */
     const SEEN_KEY = 'dsh.taskboard.seen.v1'
     /**
+     * One-time marker: the first run on a profile seeds the read watermarks
+     * with every Session that already exists, so installing the board does not
+     * turn the previous week into unread work. The flag stays after that; only a
+     * finish newer than a Session's watermark returns it to the unread lane.
+     */
+    const SEED_KEY = 'dsh.taskboard.seeded.v1'
+    /**
      * The watermark a hand-marked Session carries. Zero is not a finish time
      * any Session can have, and a real one always compares newer, so every read
      * path overwrites it without a special case.
@@ -1562,6 +1569,19 @@ window.__ModuleLoader__.load({
           commit(next)
         },
         /**
+         * First-run seed: mark every existing Session read at its finish time,
+         * never taking a hand mark away. This is narrower than {@link markAll}
+         * — the broom is allowed to clear hand marks, an install is not.
+         */
+        seed(items) {
+          let next = mergeSeen(value, readSeen())
+          for (const item of Array.isArray(items) ? items : []) {
+            if (next[item.id] === UNREAD_MARK) continue
+            next = markSeen(next, item.id, item.finishedAt, Date.now())
+          }
+          commit(next)
+        },
+        /**
          * Put a Session back into the unread lane by hand. The mark is the
          * sentinel, not a missing record: a Session with no record only counts
          * while it is inside the window, and the person may put back a Session
@@ -1578,6 +1598,49 @@ window.__ModuleLoader__.load({
           commit(mergeSeen(value, readSeen()))
         },
       }
+    }
+
+    /**
+     * First run on this profile: mark every Session that already exists as read
+     * at its own finish time. The board's unread lane asks "finished inside the
+     * window and not read"; without this seed a fresh install would hand the
+     * whole previous week back as unread work, which reads as a bug rather than
+     * a handoff. The seed is one write, preserves hand marks (`UNREAD_MARK`),
+     * and is guarded by {@link SEED_KEY} so it never repeats on a later load.
+     *
+     * @returns `true` when the seed has been decided (already done, or written
+     *   now), `false` when the roster is still loading and the caller should
+     *   wait for its next snapshot.
+     */
+    function seedReadMarks(list, seenStore) {
+      if (typeof window === 'undefined') return true
+      let stored = null
+      try {
+        stored = window.localStorage !== undefined ? window.localStorage.getItem(SEED_KEY) : null
+      } catch {}
+      if (stored === '1') return true
+      const snapshot =
+        list !== undefined && list !== null && typeof list.getSnapshot === 'function' ? list.getSnapshot() : undefined
+      if (snapshot === null || snapshot === undefined || snapshot.phase !== 'ready') return false
+      const byId = snapshot.byId !== null && typeof snapshot.byId === 'object' ? snapshot.byId : {}
+      const ids = Array.isArray(snapshot.ids) ? snapshot.ids : Object.keys(byId)
+      const seen = readSeen()
+      const items = []
+      for (const id of ids) {
+        const row = byId[id]
+        if (row === undefined || row === null) continue
+        if (row.blank === true || row.origin === 'subagent') continue
+        if (typeof row.updatedAt !== 'number' || Number.isFinite(row.updatedAt) === false || row.updatedAt <= 0) continue
+        // A hand mark is the person saying "keep this one"; the seed never
+        // overwrites it, even on the first run.
+        if (seen[id] === UNREAD_MARK) continue
+        items.push({ id, finishedAt: row.updatedAt })
+      }
+      if (items.length > 0) seenStore.seed(items)
+      try {
+        if (window.localStorage !== undefined) window.localStorage.setItem(SEED_KEY, '1')
+      } catch {}
+      return true
     }
 
     /**
@@ -3710,6 +3773,25 @@ window.__ModuleLoader__.load({
         window.addEventListener('storage', onStorage)
         return () => window.removeEventListener('storage', onStorage)
       }, 'taskboard: seen storage')
+
+      // First run on this profile: existing Sessions are read, not a week of
+      // unread work. The roster may still be loading when the plugin mounts, so
+      // wait for its first ready snapshot; the flag makes this a one-time act.
+      ctx.effect(() => {
+        const store = ctx.sessions.list
+        let done = false
+        const attempt = () => {
+          if (done) return
+          if (seedReadMarks(store, seenStore) === false) return
+          done = true
+        }
+        const off = store.subscribe(attempt)
+        attempt()
+        return () => {
+          done = true
+          off()
+        }
+      }, 'taskboard: first-run read watermarks')
 
       // Opening a Session in the main column is reading it — but only while
       // that conversation is actually on screen. The shell keeps the last
