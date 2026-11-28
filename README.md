@@ -141,13 +141,15 @@ dsh plugin --profile desktop add "link:$PWD"
 
 这个包没有构建步骤、没有运行时依赖（浏览器半端只 `require('react')`，由宿主提供），所以整包就是一个可以直接搬走的东西：`npm pack` 出来的 `.tgz` 约 61KB / 8 个文件（`index.js`、`client.js`、`cordis.patch.yml`、`locale/*.json`、`icon.svg`、`README.md`、`package.json`）。
 
-三条路，从省事到正式：
+这个包同时放在公开仓库 **https://github.com/vanyima/dsh-taskboard**（仓库根就是本目录，`package.json` 在根上），所以最省事的给法是直接把地址发过去。
 
 | 方式 | 你给朋友什么 | 朋友的安装 spec |
 | --- | --- | --- |
-| **压缩包**（推荐） | `dsh-taskboard-<版本>.tgz` 一个文件，微信 / 网盘 / 邮件都行 | 该文件在他的电脑上的**绝对路径**，如 `/Users/他的用户名/Downloads/dsh-taskboard-0.2.0.tgz` |
-| **Git 仓库** | 一个仓库地址 | `github:他的用户名/dsh-taskboard`（仓库根就是本目录，`package.json` 在根上） |
+| **Git 仓库**（推荐） | 仓库地址 `https://github.com/vanyima/dsh-taskboard` | `github:vanyima/dsh-taskboard` |
+| **压缩包** | `dsh-taskboard-<版本>.tgz` 一个文件，微信 / 网盘 / 邮件都行 | 该文件在他的电脑上的**绝对路径**，如 `/Users/他的用户名/Downloads/dsh-taskboard-0.2.0.tgz` |
 | **拷贝目录** | 整个目录（同一台机器时） | 目录的绝对路径，或 `link:<绝对路径>` |
+
+两种主要给法都实测过：`pnpm add github:vanyima/dsh-taskboard` 从零克隆到装出 `@local/dsh-taskboard 0.2.0` 用了 43 秒，装出来的 `client.js` 与源码逐字节相同；`.tgz` 也是同样的结果。
 
 朋友侧的操作（三种方式都一样）：
 
@@ -159,9 +161,9 @@ dsh plugin --profile desktop add "link:$PWD"
 命令行等价写法：
 
 ```sh
-dsh plugin add "/绝对路径/dsh-taskboard-0.2.0.tgz"
+dsh plugin add github:vanyima/dsh-taskboard
 # 或
-dsh plugin add github:用户名/dsh-taskboard
+dsh plugin add "/绝对路径/dsh-taskboard-0.2.0.tgz"
 ```
 
 注意：
