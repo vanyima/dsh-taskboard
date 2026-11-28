@@ -10,7 +10,9 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "docs/preview.png",
+    "docs/internals.md"
   ],
   "exports": {
     ".": "./index.js",
