@@ -42,9 +42,11 @@ window.__ModuleLoader__.load({
     const PROJ_ROWS_VISIBLE = 5
     /**
      * How recently a Session must have finished to count as "finished, not yet
-     * seen". Anything older is history, not a handoff, and stays out of the lane.
+     * seen". A week is long enough that a Monday-morning look still catches last
+     * Friday's handoffs, and short enough that the lane stays a handoff list
+     * rather than an archive. Anything older is history and stays out.
      */
-    const DONE_WINDOW_MS = 24 * 60 * 60 * 1000
+    const DONE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
     /**
      * The board's own record of finished work the person has put away:
      * Session id -> the finish time that was read. A finished Session whose
