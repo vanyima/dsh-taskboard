@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-taskboard",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "description": "Task board for the DeepSeek Harness Web UI: every Session on one page, split into unread, running, and queued work with live durations — including a right-click \"mark as unread\" that puts a read Session back into the unread lane.",
@@ -14,7 +14,6 @@
     "docs/hero.jpg",
     "docs/preview.png",
     "docs/band.png",
-    "docs/shout.png",
     "docs/empty.png",
     "docs/notify.png",
     "docs/mark-unread.png",

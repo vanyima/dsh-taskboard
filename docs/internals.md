@@ -19,16 +19,6 @@ DSH Web 界面的任务看板：把**所有会话**放在同一页，分成「�
 - 文案只剩 `empty.<kind>`（单句，带逗号的整句，不换行）与 `empty.<kind>.sfx`（音效），中英各一份；原来的 `empty.<kind>.sub` 副句已删掉。`.tb-emptyText` 用 `white-space:nowrap` 钉住一行，中文最多 14 个字的长度在 980px 三列布局里也放得下。
 - 皮肤下（`.tb-cel`）音效与涂鸦改用 `--sk-ink` 兑色，不跟品牌紫。
 
-## 被催一下（工位喇叭）
-
-页头标题右侧的一枚「催」按钮，加上一个漫画气泡。
-
-- **台词**：`shout.l1`–`shout.l20`，各语言各 20 句，`pickShout(metrics, previousId)` 按当前数字挑一句并避开上一句；数字通过 `{u}`（未读）/ `{r}`（在跑）/ `{q}`（排队）/ `{tok}`（累计 token）插进句子。说话人分「监工」与「打工人」两种人格，气泡角上的拟声词（`ドン` / `ゴゴゴ` / `シャキッ` 等）是装饰性的 `aria-hidden`。
-- **自动开口**：看板挂载 1.6 秒后，若未读 ≥ 3 且 `sessionStorage` 里的 `dsh.taskboard.shout.auto.v1` 距今超过 10 分钟，自动喊一次；这个冷却按标签页计，手动按也会重置它，所以手动按完不会紧接着又自动喊。
-- **显示**：整个 `.tb-shoutWrap` 是触发面——`onMouseEnter` / `onFocus` 开口，`onMouseLeave` / `onBlur` 收起。气泡本身在这个 wrapper 里，所以把鼠标移进气泡读字、选中文字都不算离开。鼠标路径下永远是「悬停显示、移开隐藏」，不起计时器。
-- **收尾**：只有开页自动开口的那一次带计时器（4.6 秒，`prefers-reduced-motion` 下 6 秒且不自动开口）。此外点页面空白处、按 Esc 也能立刻收起。空白处的监听挂在 `pointerdown` 的捕获阶段且不 `preventDefault`，所以「点空白关气泡」不会吞掉那次点击——气泡后面的卡片照样能打开；「催」按钮本身被排除在关闭判断外，悬停中点它是重抽一句。
-- **无障碍**：按钮是原生 `button`，`aria-label` 用 `shout.aria`；气泡 `role="status"`，读屏会念出来。
-
 ## 系统通知与页头那颗铃铛
 
 页头右上角、`更新于` 右边那颗铃铛「通知」是这块看板唯一会主动打扰人的地方，分两件事：什么时候发通知，以及把系统权限指给人看。
@@ -42,7 +32,11 @@ DSH Web 界面的任务看板：把**所有会话**放在同一页，分成「�
 
 **第一次快照只做种子**：打开看板时已经挂着的审批、已经结束的会话都不补发；`seen` 跟着每次刷新走，1 秒 tick 里同一事件只算一次。`tag` 用 `dsh-taskboard/approval/<id>` 与 `dsh-taskboard/done/<id>`，浏览器会把同 tag 的旧横幅替换掉而不是叠一摞。点横幅 → `window.focus()` + 看板自己的 `openSession`，与卡片同一扇门。
 
-**入口只在页头**：`.tb-notifyEntry` 是铃铛 + “通知”两字，放在 `.tb-headingRight` 里、`更新于` 的右边。它是状态芯片而不是开关——四态各给一个颜色（未开启品牌紫、被关掉琥珀、已开启灰），点开的 `.tb-notifyPop` 才是完整说明：`default` 给「开启通知」（`Notification.requestPermission()` 必须来自真实手势，所以放在弹层里），`granted` 给「发一条试试」（macOS 的通知常被勿扰与摘要压掉），`denied` 不给按钮、改给系统设置路径（浏览器不会再弹授权框），`unsupported` 整个入口不渲染。弹层固定写一行 `系统设置 › 通知 › DeepSeek Harness（网页则是浏览器）`，所以任何一态都不用猜路径。外面点一下或 Esc 收起；`aria-expanded` / `aria-controls` 指向弹层 id。
+**入口只在页头**：`.tb-notifyEntry` 是铃铛 + “通知”两字，画法与「被催一下」曾经那枚药丸同一套（22px 印章 + 字，皮肤下是 ink 描边加硬投影），放在 `.tb-headingRight` 里、`更新于` 的右边。它是状态芯片而不是开关，点开的 `.tb-notifyPop` 才是完整说明。点这一下本身会按当前状态做事：`default` 立刻用这次手势调 `Notification.requestPermission()`；`denied` 直接打开系统设置的通知面板（浏览器不会再弹授权框）；`granted` 只开弹层。
+
+**把系统设置递到面前**：`x-apple.systempreferences:com.apple.Notifications-Settings.extension`（Windows 是 `ms-settings:notifications`）用一个隐藏 `<a>` 触发，不用 `location.href`，壳拒绝这个 scheme 时看板不会被带走。web 权限可能读到 `granted` 而操作系统仍在丢横幅，所以每一态都保留「打开系统设置」按钮，弹层里也固定写一行路径，任何一态都不用猜。
+
+**动作**：`default` 主按钮「开启通知」，授权没拿到（拒绝、关掉弹窗、没有 request API）都会自动把系统设置打开并把说明改成“没打开成功”；`granted` 主按钮「发一条试试」（macOS 的通知常被勿扰与摘要压掉）；`denied` 与 `unsupported` 只剩「打开系统设置」，`unsupported` 不再把入口整个藏起来——点了没反应比说清“这个壳没有通知接口”更糟。外面点一下或按 Esc 收起；`aria-expanded` / `aria-controls` 指向弹层 id。
 
 权限状态在 `visibilitychange` 与 `window.focus` 时重读，所以去系统设置打开再回来，不用刷新看板。皮肤下 `.tb-cel .tb-notifyEntry` 与 `.tb-cel .tb-notifyPop` 跟空态同一套 ink 描边 + 硬投影。
 

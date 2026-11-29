@@ -117,6 +117,127 @@ export function apply(ctx) {
     if (typeof sessionId === 'string' && sessionId !== '') records.delete(sessionId)
   })
 
+  // ── Today's spend ────────────────────────────────────────────────────────
+  // The browser sees only the lifetime `tokenUsage` projection on each roster
+  // row, so a "today" view has to be built here. Provider usage rides on the
+  // committed `assistant/message` events, each with its own `time`, so one pass
+  // over a Session's own events is enough to bucket a day. The ledger is rebuilt
+  // at local midnight and filled once from the Sessions already in memory; live
+  // events top it up afterwards. `seen` keeps a replay and the live listener
+  // from counting the same event twice.
+  const DAY_MS = 24 * 60 * 60 * 1000
+  /** @type {{ dayStart: number, sessions: Map<string, object>, seen: Map<string, number> } | null} */
+  let ledger = null
+
+  function dayStartOf(time) {
+    const date = new Date(time)
+    date.setHours(0, 0, 0, 0)
+    return date.getTime()
+  }
+
+  function countOf(value) {
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
+  }
+
+  /** Provider usage as the four buckets the token meter reports. */
+  function bucketsOf(usage) {
+    return {
+      uncachedInputTokens: countOf(usage?.inputTokens),
+      outputTokens: countOf(usage?.outputTokens),
+      cacheReadTokens: countOf(usage?.cacheReadTokens),
+      cacheWriteTokens: countOf(usage?.cacheWriteTokens),
+    }
+  }
+
+  function liveSessions() {
+    try {
+      const store = typeof ctx.get === 'function' ? ctx.get('sessions') : undefined
+      return store !== null && store !== undefined && typeof store.list === 'function' ? store.list() : []
+    } catch {
+      return []
+    }
+  }
+
+  function addUsage(entry) {
+    const current = ledger.sessions.get(entry.id)
+    if (current === undefined) {
+      ledger.sessions.set(entry.id, entry)
+      return
+    }
+    current.uncachedInputTokens += entry.uncachedInputTokens
+    current.outputTokens += entry.outputTokens
+    current.cacheReadTokens += entry.cacheReadTokens
+    current.cacheWriteTokens += entry.cacheWriteTokens
+  }
+
+  /** Replay the day once from the Sessions already loaded in this process. */
+  function backfill() {
+    for (const session of liveSessions()) {
+      const sessionId = session?.id
+      if (typeof sessionId !== 'string' || sessionId === '') continue
+      let events
+      try {
+        events = typeof session.ownEvents === 'function' ? session.ownEvents() : []
+      } catch {
+        continue
+      }
+      for (const event of events) {
+        if (event?.type !== 'assistant/message') continue
+        if (event.data?.usage === undefined || event.data.usage === null) continue
+        const time = typeof event.time === 'number' ? event.time : undefined
+        if (time === undefined || time < ledger.dayStart) continue
+        const seq = typeof event.seq === 'number' ? event.seq : undefined
+        const seen = ledger.seen.get(sessionId)
+        if (seen !== undefined && seq !== undefined && seq <= seen) continue
+        if (seq !== undefined) ledger.seen.set(sessionId, seq)
+        addUsage({ id: sessionId, ...bucketsOf(event.data.usage) })
+      }
+    }
+  }
+
+  function ledgerNow(now) {
+    const dayStart = dayStartOf(now)
+    if (ledger === null || ledger.dayStart !== dayStart) {
+      ledger = { dayStart, sessions: new Map(), seen: new Map() }
+      backfill()
+    }
+    return ledger
+  }
+
+  function todayView(now) {
+    const current = ledgerNow(now)
+    const sessions = {}
+    const total = { uncachedInputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 }
+    for (const [id, buckets] of current.sessions) {
+      sessions[id] = { ...buckets }
+      total.uncachedInputTokens += buckets.uncachedInputTokens
+      total.outputTokens += buckets.outputTokens
+      total.cacheReadTokens += buckets.cacheReadTokens
+      total.cacheWriteTokens += buckets.cacheWriteTokens
+    }
+    const prompt = total.uncachedInputTokens + total.cacheReadTokens + total.cacheWriteTokens
+    return {
+      dayStart: current.dayStart,
+      sessions,
+      total: { ...total, total: prompt + total.outputTokens },
+    }
+  }
+
+  ctx.on('session/event', (session, event) => {
+    if (event?.type !== 'assistant/message') return
+    if (event.data?.usage === undefined || event.data.usage === null) return
+    const sessionId = session?.id
+    if (typeof sessionId !== 'string' || sessionId === '') return
+    const time = typeof event.time === 'number' ? event.time : Date.now()
+    const current = ledgerNow(Date.now())
+    if (time < current.dayStart) return
+    const seq = typeof event.seq === 'number' ? event.seq : undefined
+    const seen = current.seen.get(sessionId)
+    if (seen !== undefined && seq !== undefined && seq <= seen) return
+    if (seq !== undefined) current.seen.set(sessionId, seq)
+    addUsage({ id: sessionId, ...bucketsOf(event.data.usage) })
+  })
+
   const methods = {
     /**
      * The whole board's live Host state. Ids and titles stay with the Client's
@@ -152,7 +273,7 @@ export function apply(ctx) {
         if (record.lastDurationMs !== undefined) entry.lastDurationMs = record.lastDurationMs
         sessions[sessionId] = entry
       }
-      return { now, host: true, sessions }
+      return { now, host: true, sessions, today: todayView(now) }
     },
   }
 
