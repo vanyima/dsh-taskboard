@@ -337,6 +337,7 @@ export function apply(ctx) {
         return { opened: false, reason: 'launch-failed' }
       }
     },
+
   }
 
   // The gateway dispatches to the service's own `typertRemote` binding, and the

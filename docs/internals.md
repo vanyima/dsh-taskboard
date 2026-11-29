@@ -30,9 +30,11 @@ DSH Web 界面的任务看板：把**所有会话**放在同一页，分成「�
 - 某会话 `pendingInteraction.kind` 从非 `approval` 变成 `approval`——回合停在你身上，这是唯一“不通知就没人知道”的边沿，所以看板在前台也发。
 - 某会话从在跑变成不在跑——这是“任务完成”的通知，只在 `document.hidden` 或 `document.hasFocus() === false` 时发。看板在前台时卡片自己离开运行中列，再弹一条是噪音；窗口只是失焦（另一个 App 在前面）时仍需横幅，所以判的是“人不在这一页”，不是 `hidden`。
 
+**通知对象必须留着**：Chromium 会关掉 JS 对象已被回收的通知——在桌面壳里表现就是“点了没反应”。`showNotification` 把每条通知放进 `liveNotifications`，`onclose` 时再释放；`onshow` / `onerror` 会被回报给测试按钮，所以「发一条试试」能区分“页面没发出去”和“系统没确认显示”。
+
 **第一次快照只做种子**：打开看板时已经挂着的审批、已经结束的会话都不补发；`seen` 跟着每次刷新走，1 秒 tick 里同一事件只算一次。`tag` 用 `dsh-taskboard/approval/<id>` 与 `dsh-taskboard/done/<id>`，浏览器会把同 tag 的旧横幅替换掉而不是叠一摞。点横幅 → `window.focus()` + 看板自己的 `openSession`，与卡片同一扇门。
 
-**入口只在页头**：`.tb-notifyEntry` 是铃铛 + “通知”两字，画法与「被催一下」曾经那枚药丸同一套（22px 印章 + 字，皮肤下是 ink 描边加硬投影），放在 `.tb-headingRight` 里、`更新于` 的右边。它不是开关：指针悬停或键盘聚焦就弹出漫画气泡，移开收起，点一下把它钉住——和当年工位喇叭的打开方式一样，只是气泡里装的是通知状态与按钮。
+**入口只在页头**：标题行带 `data-window-drag`（桌面壳把这条标记变成 `-webkit-app-region: drag`，按钮等控件由 base.css 保持 `no-drag`），所以看板打开时窗口仍能从标题行的空白处拖动。`.tb-notifyEntry` 是铃铛 + “通知”两字，画法与「被催一下」曾经那枚药丸同一套（22px 印章 + 字，皮肤下是 ink 描边加硬投影），放在 `.tb-headingRight` 里、`更新于` 的右边。它不是开关：指针悬停或键盘聚焦就弹出漫画气泡，移开收起，点一下把它钉住——和当年工位喇叭的打开方式一样，只是气泡里装的是通知状态与按钮。
 
 **气泡是漫画的**：`.tb-notifyPop` 沿用「被催一下」的整套语法——弹簧入场（`tb-noticeIn`）、印章 tag、片假名 sfx（`ピコン`）、集中线（`tb-notifyBurst`）、网点（`tb-notifyDots`）、速度线（`tb-notifySlash`）、皮肤下的 ink 描边与粉色硬投影。sfx / 集中线 / 网点 / 速度线只在皮肤下 paint，普通主题按旧气泡的规则留一张干净浮层；全部装饰都是 `aria-hidden` 且不接指针。
 

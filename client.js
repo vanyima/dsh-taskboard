@@ -253,9 +253,12 @@ window.__ModuleLoader__.load({
       'notify.grantedLead': '任务完成、需要你审批时会弹窗提醒。',
       'notify.test': '发一条试试',
       'notify.tested': '已发出，看看右上角',
+      'notify.delivered': '系统已显示这条通知',
+      'notify.silent': '系统没确认收到；检查通知样式是否为「横幅」并关掉专注模式。',
       'notify.deniedTitle': '系统通知被关掉了',
       'notify.deniedLead': '在系统设置里允许通知，再回来刷新看板。',
       'notify.note': '系统设置 › 通知 › DeepSeek Harness（网页则是浏览器）',
+      'notify.tip': '没看到横幅？确认通知样式是「横幅」或「提醒」，并关掉专注模式。',
       'notify.testTitle': '任务看板 · 测试通知',
       'notify.testBody': '看到这一条，说明系统通知已经通了。',
       'notify.approvalTitle': '需要你审批：{title}',
@@ -401,9 +404,12 @@ window.__ModuleLoader__.load({
       'notify.grantedLead': 'You will get a banner when a turn finishes or needs your approval.',
       'notify.test': 'Send a test',
       'notify.tested': 'Sent — check the top-right corner',
+      'notify.delivered': 'The system displayed it',
+      'notify.silent': 'The system did not confirm it; check the alert style and Focus.',
       'notify.deniedTitle': 'System notifications are off',
       'notify.deniedLead': 'Allow notifications in System Settings › Notifications, then reload the board.',
       'notify.note': 'System Settings › Notifications › DeepSeek Harness (or your browser)',
+      'notify.tip': 'No banner? Set the alert style to Banners or Alerts, and turn Focus off.',
       'notify.testTitle': 'Task board · test notification',
       'notify.testBody': 'If you can see this, system notifications are working.',
       'notify.approvalTitle': 'Approval needed: {title}',
@@ -1249,10 +1255,35 @@ window.__ModuleLoader__.load({
      * error. The press returns to the board through the caller's own opener, so
      * a banner and a card are the same door.
      */
-    function showNotification(title, body, tag, open) {
+    /**
+     * One system notification, or nothing at all. A shell without the API, a
+     * permission the person has not given, and a constructor that throws all
+     * read the same: the board goes quiet rather than interrupting with an
+     * error.
+     *
+     * The object must be retained until it closes: Chromium drops a notification
+     * whose JS object was collected, which looks exactly like "nothing happened"
+     * in a desktop shell. `onState` reports what the platform did — `shown` when
+     * the banner reached the system, `error` when it did not — so the test press
+     * can tell those apart from a silent drop.
+     */
+    const liveNotifications = new Set()
+
+    function showNotification(title, body, tag, open, onState) {
       if (notificationPermission() !== 'granted') return false
       try {
         const notice = new window.Notification(title, { body, tag, renotify: false })
+        liveNotifications.add(notice)
+        if (liveNotifications.size > 12) liveNotifications.delete(liveNotifications.values().next().value)
+        const release = () => liveNotifications.delete(notice)
+        notice.onclose = release
+        notice.onerror = () => {
+          release()
+          if (typeof onState === 'function') onState('error')
+        }
+        notice.onshow = () => {
+          if (typeof onState === 'function') onState('shown')
+        }
         notice.onclick = () => {
           try {
             window.focus()
@@ -1260,6 +1291,7 @@ window.__ModuleLoader__.load({
           try {
             notice.close()
           } catch {}
+          release()
           if (typeof open === 'function') open()
         }
         return true
@@ -3225,15 +3257,19 @@ window.__ModuleLoader__.load({
      * only changes the sentence right after a test banner was raised; `failed`
      * belongs to a press that did not open the door.
      */
-    function notifyCopy(t, permission, tested, failed) {
+    function notifyCopy(t, permission, tested, failed, delivered) {
       if (permission === 'granted') {
         return {
           title: t('notify.grantedTitle'),
           lead: failed === true
             ? t('notify.failed')
-            : tested === true
-              ? t('notify.tested')
-              : t('notify.grantedLead'),
+            : delivered === 'shown'
+              ? t('notify.delivered')
+              : delivered === 'silent'
+                ? t('notify.silent')
+                : tested === true
+                  ? t('notify.tested')
+                  : t('notify.grantedLead'),
         }
       }
       if (permission === 'denied') {
@@ -3267,14 +3303,17 @@ window.__ModuleLoader__.load({
       const permission = props.permission
       const [busy, setBusy] = React.useState(false)
       const [tested, setTested] = React.useState(false)
+      const [delivered, setDelivered] = React.useState('')
       const [failed, setFailed] = React.useState(false)
       const [pinned, setPinned] = React.useState(false)
       const testTimer = React.useRef(0)
+      const silentTimer = React.useRef(0)
       const leaveTimer = React.useRef(0)
       const wrap = React.useRef(null)
       React.useEffect(
         () => () => {
           window.clearTimeout(testTimer.current)
+          window.clearTimeout(silentTimer.current)
           window.clearTimeout(leaveTimer.current)
         },
         [],
@@ -3346,8 +3385,28 @@ window.__ModuleLoader__.load({
       }
 
       const test = () => {
-        const shown = showNotification(t('notify.testTitle'), t('notify.testBody'), 'dsh-taskboard/test', null)
+        setDelivered('')
+        window.clearTimeout(silentTimer.current)
+        const shown = showNotification(
+          t('notify.testTitle'),
+          t('notify.testBody'),
+          'dsh-taskboard/test',
+          null,
+          (state) => {
+            window.clearTimeout(silentTimer.current)
+            setDelivered(state)
+            if (state === 'error') setFailed(true)
+          },
+        )
         setTested(shown)
+        // The constructor can succeed while the platform never presents the
+        // banner. If `onshow` does not arrive shortly, say so — that separates
+        // "the page could not send" from "the system decided not to show".
+        if (shown === true) {
+          silentTimer.current = window.setTimeout(() => {
+            setDelivered((current) => (current === '' ? 'silent' : current))
+          }, 1800)
+        }
         // A shell that refuses the constructor is the one failure the page can
         // see; take the person to the switch instead of leaving the press silent.
         if (shown === false) {
@@ -3355,7 +3414,10 @@ window.__ModuleLoader__.load({
           openNotificationSettings()
         }
         window.clearTimeout(testTimer.current)
-        testTimer.current = window.setTimeout(() => setTested(false), 3200)
+        testTimer.current = window.setTimeout(() => {
+          setTested(false)
+          setDelivered('')
+        }, 3200)
       }
 
       const show = () => {
@@ -3382,7 +3444,7 @@ window.__ModuleLoader__.load({
         else if (permission === 'denied') openNotificationSettings()
       }
 
-      const copy = notifyCopy(t, permission, tested, failed)
+      const copy = notifyCopy(t, permission, tested, failed, delivered)
       const settings = h(
         'button',
         {
@@ -3465,6 +3527,7 @@ window.__ModuleLoader__.load({
               h('p', { className: 'tb-notifyPopTitle' }, copy.title),
               h('p', { className: 'tb-notifyPopLead' }, copy.lead),
               h('p', { className: 'tb-notifyNote' }, t('notify.note')),
+              permission === 'granted' ? h('p', { className: 'tb-notifyNote' }, t('notify.tip')) : null,
               foot,
               h('span', { className: 'tb-notifyDots', 'aria-hidden': true }),
               h('span', { className: 'tb-notifySlash', 'aria-hidden': true }),
@@ -4389,7 +4452,7 @@ window.__ModuleLoader__.load({
           { className: 'tb-content' },
           h(
             'header',
-            { className: 'tb-heading' },
+            { className: 'tb-heading', 'data-window-drag': true },
             h('div', { className: 'tb-headingTitle' }, h('h1', null, t('panel'))),
             h(
               'div',
