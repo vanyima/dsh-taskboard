@@ -204,14 +204,11 @@ window.__ModuleLoader__.load({
       'col.finished': '未读',
       'col.running': '运行中',
       'col.queued': '排队中',
-      'empty.finished': '工位干净得能反光',
-      'empty.finished.sub': '没有未读，今天不欠债',
+      'empty.finished': '工位干净得能反光，今天不欠债',
       'empty.finished.sfx': 'すっきり',
-      'empty.running': '机器在午休',
-      'empty.running.sub': '没有会话在跑，摸会儿鱼也没人知道',
+      'empty.running': '机器在午休，摸鱼没人管',
       'empty.running.sfx': 'シーン…',
-      'empty.queued': '队伍空了，前面没人',
-      'empty.queued.sub': '没有排队，今天不用等谁开工',
+      'empty.queued': '队伍空了，前面真没人',
       'empty.queued.sfx': '行列ゼロ',
       'done.clearAll': '全部标记已读',
       'menu.markUnread': '标记为未读',
@@ -272,7 +269,7 @@ window.__ModuleLoader__.load({
       'band.input': '输入 {n}',
       'band.output': '输出 {n}',
       'band.cache': '缓存命中 {p}%',
-      'band.finished': '今日收工 {n} 轮',
+      'band.finished': '今日收工 {n} 个',
       'band.rate': '{rate} · {n} 个在跑',
       'band.idle': '没有会话在跑',
       'band.warming': '{n} 个在跑 · 等待结算',
@@ -282,11 +279,12 @@ window.__ModuleLoader__.load({
       'band.barTurnsPending': '轮次读取中…',
       'band.barTurnsUnavailable': '轮次未接入',
       'band.barAgo': '最后活动于 {ago}前',
-      'band.barsShort': '最近 {n} 个会话',
-      'band.summary': '全部会话累计 {tokens} tokens（输入 {i}、输出 {o}），缓存命中 {p}%，今日收工 {f} 轮，{n} 个会话在跑',
+      'band.barsShort': '最近 {n} 个会话 · 点柱子打开',
+      'band.summary': '全部会话累计 {tokens} tokens（输入 {i}、输出 {o}），缓存命中 {p}%，今日收工 {f} 个，{n} 个会话在跑',
       'band.fold': '收起消耗',
       'band.unfold': '展开消耗',
       'band.bar': '{title}：{tokens} tokens',
+      'band.barOpen': '点击打开这个会话',
       'band.noMeter': 'token 计量未接入',
       // The desk horn: one control that shouts a line drawn from the board's
       // own numbers. Every line is written to be read aloud, so the numbers
@@ -343,14 +341,11 @@ window.__ModuleLoader__.load({
       'col.finished': 'Unread',
       'col.running': 'Running',
       'col.queued': 'Queued',
-      'empty.finished': 'The desk is clean enough to see your face in',
-      'empty.finished.sub': 'Nothing unread — no debts today',
+      'empty.finished': 'Spotless desk, zero debts',
       'empty.finished.sfx': 'sukkiri',
-      'empty.running': 'The machines are on lunch',
-      'empty.running.sub': 'Nothing is running — nobody will notice if you slack off',
+      'empty.running': 'Lunch break, slack off',
       'empty.running.sfx': 'shiiiin…',
-      'empty.queued': 'The queue is empty, nobody is ahead',
-      'empty.queued.sub': 'Nothing waiting — no one to wait for today',
+      'empty.queued': 'Empty queue, nobody ahead',
       'empty.queued.sfx': 'zero queue',
       'done.clearAll': 'Mark all as read',
       'menu.markUnread': 'Mark as unread',
@@ -416,11 +411,12 @@ window.__ModuleLoader__.load({
       'band.barTurnsPending': 'counting turns…',
       'band.barTurnsUnavailable': 'turns unavailable',
       'band.barAgo': 'last active {ago} ago',
-      'band.barsShort': 'last {n} sessions',
+      'band.barsShort': 'last {n} sessions · click a bar to open',
       'band.summary': '{tokens} tokens across every session ({i} in, {o} out), cache hit {p}%, {f} finished today, {n} sessions running',
       'band.fold': 'Collapse consumption',
       'band.unfold': 'Expand consumption',
       'band.bar': '{title}: {tokens} tokens',
+      'band.barOpen': 'click to open this Session',
       'band.noMeter': 'token meter not mounted',
       'shout.button': 'Get yelled at',
       'shout.aria': 'Hover to let the desk horn shout',
@@ -601,13 +597,12 @@ window.__ModuleLoader__.load({
       // faint manga watermark breathe behind the words — a still frame of the
       // silence, not a second paragraph of copy. Everything decorative is
       // aria-hidden and prints at 10–16% ink so it never competes with the line.
-      '.tb-empty{position:relative;overflow:hidden;border:1px dashed var(--dsw-alias-border-l1);border-radius:12px;padding:14px 14px 16px;text-align:center;color:var(--dsw-alias-label-secondary);display:flex;flex-direction:column;align-items:center}',
+      '.tb-empty{position:relative;overflow:hidden;border:1px dashed var(--dsw-alias-border-l1);border-radius:12px;padding:16px 14px 18px;text-align:center;color:var(--dsw-alias-label-secondary);display:flex;flex-direction:column;align-items:center}',
       '.tb-emptyArt{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:11px}',
       '.tb-emptySfx{position:absolute;right:9px;top:4px;font-family:"Chalkboard SE","Comic Sans MS","Arial Rounded MT Bold",system-ui,sans-serif;font-size:21px;font-weight:800;line-height:1.1;letter-spacing:.01em;color:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);transform:rotate(-6deg);white-space:nowrap;user-select:none}',
       '.tb-emptyScreen{position:absolute;left:-18px;bottom:-30px;width:140px;height:104px;background-image:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--dsw-alias-label-primary) 15%,transparent) 1px,transparent 1.6px);background-size:9px 9px;-webkit-mask-image:radial-gradient(closest-side,#000,transparent 74%);mask-image:radial-gradient(closest-side,#000,transparent 74%)}',
       '.tb-emptyDoodle{position:relative;width:34px;height:34px;margin-bottom:7px;color:color-mix(in srgb,var(--dsw-alias-label-primary) 24%,transparent)}',
-      '.tb-emptyText{position:relative;display:block;font-size:13.5px;font-weight:600;line-height:20px;color:var(--dsw-alias-label-primary)}',
-      '.tb-emptySub{position:relative;display:block;margin-top:3px;font-size:12px;line-height:17px;color:var(--dsw-alias-label-secondary)}',
+      '.tb-emptyText{position:relative;display:block;max-width:100%;font-size:13.5px;font-weight:600;line-height:20px;color:var(--dsw-alias-label-primary);white-space:nowrap}',
       '.tb-more{padding:2px 4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}',
       '.tb-projMore{flex:none;padding:7px 12px;font-size:12px;line-height:16px;color:var(--dsw-alias-label-secondary);border-top:1px dashed var(--dsw-alias-border-l1)}',
       '.tb-dot.finished{background:var(--dsw-alias-label-primary)}',
@@ -720,7 +715,10 @@ window.__ModuleLoader__.load({
       // above answer "what is it doing": two questions, one page, no frame
       // between them. Everything in the ground layer is decoration and never
       // takes a pointer; the reading itself is ordinary text.
-      '.tb-band{position:relative;flex:none;box-sizing:border-box;height:134px;margin-top:10px;overflow:hidden;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:0 2px 14px 0;transition:height .2s ease}',
+      // The band itself does not clip: the hover card rises above the strip, and
+      // the ink ground already has its own overflow:hidden, so the watermark and
+      // ripples stay inside their layer while the card can float over the board.
+      '.tb-band{position:relative;flex:none;box-sizing:border-box;height:134px;margin-top:10px;overflow:visible;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:0 2px 14px 0;transition:height .2s ease}',
       '.tb-band.is-folded{height:47px;padding-bottom:8px}',
       '.tb-bandGround{position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none}',
       // The screen has no top edge: it comes up out of the paper instead of
@@ -759,18 +757,28 @@ window.__ModuleLoader__.load({
       // does not own; the reserved lane stays empty paper.
       '.tb-bandSide{position:relative;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:0;margin-inline-end:150px}',
       '.tb-barsWrap{position:relative;display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:0}',
-      '.tb-bars{display:flex;align-items:flex-end;gap:2px;height:34px}',
+      '.tb-bars{display:flex;align-items:flex-end;gap:2px;height:44px}',
       '.tb-barsCap{font-size:10.5px;line-height:14px;letter-spacing:.04em;color:var(--dsw-alias-label-secondary);white-space:nowrap}',
-      '.tb-bar{display:block;width:5px;border-radius:1px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 26%,transparent);transform-origin:bottom;transition:height .5s ease;animation:tb-barIn .55s cubic-bezier(.2,.9,.2,1) both}',
-      '.tb-bar.hot{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 72%,transparent)}',
-      '.tb-bar.is-empty{background:color-mix(in srgb,var(--dsw-alias-label-primary) 11%,transparent)}',
+      // A bar is a control, not a decoration: the hit area is the full column
+      // height so a 2px stub is still clickable, and the visible fill is a child
+      // that keeps the grow-in animation. 5px was a fine mark and a terrible
+      // target; 8px is the narrowest width that reads as a click without
+      // stealing room from the reading.
+      '.tb-barHit{position:relative;display:flex;align-items:flex-end;width:8px;height:44px;padding:0;border:0;border-radius:2px;background:transparent;cursor:pointer;transition:background .12s ease}',
+      '.tb-barHit:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent)}',
+      '.tb-barHit:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:1px}',
+      '.tb-barFill{display:block;width:100%;height:var(--tb-bar-h,2px);border-radius:1px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 26%,transparent);transform-origin:bottom;transition:height .5s ease;animation:tb-barIn .55s cubic-bezier(.2,.9,.2,1) both}',
+      '.tb-barHit.is-hot .tb-barFill{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 72%,transparent)}',
+      '.tb-barHit.is-empty .tb-barFill{background:color-mix(in srgb,var(--dsw-alias-label-primary) 11%,transparent)}',
       '@keyframes tb-barIn{from{transform:scaleY(.12);opacity:.25}}',
       // The strip's own readout: a native `title` needs a second of stillness on
-      // a 5px target and shows nothing at all in some shells, so hovering a bar
-      // paints a card beside the strip instead — title, exact count, and how
-      // long ago that Session last ran.
-      '.tb-barTip{position:absolute;right:calc(100% + 12px);bottom:2px;max-width:276px;padding:7px 10px;border-radius:10px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);box-shadow:0 8px 20px rgba(20,16,50,.14);display:flex;flex-direction:column;gap:1px;pointer-events:none;animation:tb-tipIn .14s ease-out}',
-      '@keyframes tb-tipIn{from{opacity:0;transform:translateX(5px)}to{opacity:1;transform:none}}',
+      // a narrow target and shows nothing at all in some shells, so hovering (or
+      // focusing) a bar paints a card above the strip instead — title, exact
+      // count, and how long ago that Session last ran. It used to sit to the left
+      // of the strip, which at 1100px landed on top of the input/output reading;
+      // above the caption is empty paper at every width.
+      '.tb-barTip{position:absolute;right:24px;bottom:calc(100% + 6px);max-width:276px;padding:7px 10px;border-radius:10px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);box-shadow:0 8px 20px rgba(20,16,50,.14);display:flex;flex-direction:column;gap:1px;pointer-events:none;animation:tb-tipIn .14s ease-out}',
+      '@keyframes tb-tipIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}',
       '.tb-barTipTitle{display:block;max-width:256px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:17px;font-weight:500;color:var(--dsw-alias-label-primary)}',
       '.tb-barTipMeta{display:block;font-size:11.5px;line-height:16px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}',
       '.tb-bandRate{display:inline-flex;align-items:center;gap:7px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}',
@@ -789,7 +797,7 @@ window.__ModuleLoader__.load({
       '.tb-band.is-folded .tb-bandSide{flex-direction:row;align-items:center;gap:14px}',
       '@media (width <= 1220px){.tb-bandSide{margin-inline-end:112px}}',
       '@media (width <= 760px){.tb-bars{display:none}.tb-band{gap:14px;height:120px}.tb-bandNum{font-size:32px}.tb-bandSide{margin-inline-end:0}}',
-      '@media (prefers-reduced-motion: reduce){.tb-dots,.tb-blob,.tb-ember,.tb-bar,.tb-barTip{animation:none}.tb-ripple{display:none}.tb-band{transition:none}.tb-bar{transition:none}}',
+      '@media (prefers-reduced-motion: reduce){.tb-dots,.tb-blob,.tb-ember,.tb-barFill,.tb-barTip{animation:none}.tb-ripple{display:none}.tb-band{transition:none}.tb-barFill{transition:none}}',
       // ── The desk horn ─────────────────────────────────────────────────────
       // The board's one conversational voice. The stamp is the control and the
       // bubble is a shout, not a notification: it lands for a few seconds and
@@ -884,9 +892,10 @@ window.__ModuleLoader__.load({
       '.tb-cel .tb-bandSub{color:color-mix(in srgb,var(--sk-ink) 62%,transparent)}',
       '.tb-cel .tb-bandSub b{color:var(--sk-ink)}',
       '.tb-cel .tb-seal{border:2px solid var(--sk-ink);color:var(--sk-ink);box-shadow:3px 3px 0 var(--sk-pink)}',
-      '.tb-cel .tb-bar{background:color-mix(in srgb,var(--sk-ink) 34%,transparent)}',
-      '.tb-cel .tb-bar.hot{background:var(--sk-pink)}',
-      '.tb-cel .tb-bar.is-empty{background:color-mix(in srgb,var(--sk-ink) 14%,transparent)}',
+      '.tb-cel .tb-barFill{background:color-mix(in srgb,var(--sk-ink) 34%,transparent)}',
+      '.tb-cel .tb-barHit.is-hot .tb-barFill{background:var(--sk-pink)}',
+      '.tb-cel .tb-barHit.is-empty .tb-barFill{background:color-mix(in srgb,var(--sk-ink) 14%,transparent)}',
+      '.tb-cel .tb-barHit:hover{background:color-mix(in srgb,var(--sk-ink) 10%,transparent)}',
       '.tb-cel .tb-ripple{border-color:color-mix(in srgb,var(--sk-ink) 55%,transparent)}',
       '.tb-cel .tb-ember{background:var(--sk-pink)}',
       '.tb-cel .tb-bandRate{color:color-mix(in srgb,var(--sk-ink) 62%,transparent)}',
@@ -1842,9 +1851,16 @@ window.__ModuleLoader__.load({
      * cards read, and the strip of recent Sessions the band draws. Every row
      * counts here — a subagent's turns are billed too, and an archived project
      * still cost what it cost. Only the strip and the cache-hit figure need the
-     * ordinary Sessions, because those are the ones the band speaks about.
+     * ordinary Sessions, because those are the ones the band speaks about. A bar
+     * is also a way back into its Session, so archived rows are counted in the
+     * total but kept out of the strip.
+     *
+     * `isBusy` is the roster's running test. A Session whose row was touched
+     * today is not necessarily done for the day: the one still grinding away
+     * updates its row constantly, and counting it as "今日收工" made the band
+     * claim work that has not finished yet.
      */
-    function tokenLedger(byId, ids, t, putAway) {
+    function tokenLedger(byId, ids, t, putAway, isBusy) {
       const all = { uncachedInputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, total: 0 }
       const perSession = new Map()
       const recent = []
@@ -1867,8 +1883,14 @@ window.__ModuleLoader__.load({
           all.cacheWriteTokens += tokens.cacheWriteTokens
         }
         if (row.origin === 'subagent' || row.blank === true) continue
+        // Archived Sessions stay in the totals — the money was spent — but not
+        // in the strip. The strip is a way back into a Session now that a bar is
+        // a button, and an archived id opens onto the empty "pick a workspace"
+        // view: every bar is a promise to land somewhere, so a put-away Session
+        // does not get one.
+        if (putAway.has(id)) continue
         if (typeof row.updatedAt !== 'number') continue
-        if (row.updatedAt >= todayStart && putAway.has(id) === false) todayFinishes += 1
+        if (row.updatedAt >= todayStart && (isBusy === undefined || isBusy(id) === false)) todayFinishes += 1
         recent.push({ id, title: titleOf(row, t), at: row.updatedAt, tokens: tokens.total, turns: turnCountOf(row) })
       }
       const prompt = all.uncachedInputTokens + all.cacheReadTokens + all.cacheWriteTokens
@@ -1885,9 +1907,29 @@ window.__ModuleLoader__.load({
     function buildBoard(list, statuses, host, firstSeen, now, t, archived, marketQueue, projects, seen, schedules) {
       const byId = (list !== undefined && list !== null && list.byId) || {}
       const ids = list !== undefined && list !== null && Array.isArray(list.ids) ? list.ids : Object.keys(byId)
-      const ledger = tokenLedger(byId, ids, t, new Set(Array.isArray(archived) ? archived : []))
       const live = (host !== undefined && host !== null && host.sessions) || {}
       const putAway = new Set(Array.isArray(archived) ? archived : [])
+      // A Session that is running or still holding queued input has not knocked
+      // off for the day; only one whose queue is empty has. This mirrors the
+      // lane split below, which is why both read one function.
+      const isBusy = (id) => {
+        const row = byId[id]
+        if (row === undefined || row === null) return false
+        const status = statuses !== undefined && statuses !== null && typeof statuses.get === 'function'
+          ? statuses.get(id)
+          : undefined
+        const running = (status !== undefined && status.running !== undefined ? status.running : row.running) === true
+        if (running) return true
+        const entry = live[id]
+        const hostQueued = entry !== undefined && typeof entry.queued === 'number' ? entry.queued : 0
+        const inbox = inboxRows(row)
+        const turnRows = inbox.turn
+        const stepRows = inbox.step
+        const queuedTurn = turnRows !== undefined ? turnRows.length : stepRows === undefined ? hostQueued : 0
+        const notices = stepRows !== undefined ? stepRows.length : 0
+        return queuedTurn + notices > 0
+      }
+      const ledger = tokenLedger(byId, ids, t, putAway, isBusy)
       const seenAt = seen !== undefined && seen !== null ? seen : {}
       const boundTo = schedules !== undefined && schedules !== null ? schedules : EMPTY_SCHEDULES
       const running = []
@@ -2884,8 +2926,10 @@ window.__ModuleLoader__.load({
      * The watermark inside an empty lane. Three lanes go quiet in three
      * different moods, so each gets its own doodle and a katakana sound effect
      * at 10–15% ink — enough to read as a manga panel of silence, not enough to
-     * compete with the one line of copy above it. Everything here is
-     * decorative and aria-hidden; the lane itself stays a plain bordered box.
+     * compete with the one line of copy below it. The lane head already carries
+     * the count (`0`), so the copy is a single punchline instead of a headline
+     * plus an explanation. Everything here is decorative and aria-hidden; the
+     * lane itself stays a plain bordered box.
      */
     const EMPTY_DOODLES = {
       finished: ['M24 7l3.7 12.3L40 23l-12.3 3.7L24 39l-3.7-12.3L8 23l12.3-3.7z', 'M12 9l3.5 3.5', 'M36 9l-3.5 3.5'],
@@ -2926,7 +2970,6 @@ window.__ModuleLoader__.load({
           paths.map((d, index) => h('path', { key: index, d })),
         ),
         h('span', { className: 'tb-emptyText' }, t('empty.' + kind)),
-        h('span', { className: 'tb-emptySub' }, t('empty.' + kind + '.sub')),
       )
     }
 
@@ -3224,23 +3267,45 @@ window.__ModuleLoader__.load({
                 h(
                   'div',
                   { className: 'tb-bars' },
-                  bars.map((item) =>
-                    h('i', {
-                      key: item.id,
-                      className:
-                        'tb-bar' + (hot.has(item.id) ? ' hot' : '') + (item.tokens === 0 ? ' is-empty' : ''),
-                      style: { height: Math.max(2, Math.round((34 * item.tokens) / peak)) + 'px' },
-                      onMouseEnter: () => {
-                        setHoveredId(item.id)
-                        // The turn count is not a summary projection, so it is
-                        // not on the roster row until this Session is asked for
-                        // its complete face. One request per hovered Session;
-                        // the client's projection store caches the answer.
-                        if (typeof props.onPeek === 'function') props.onPeek(item.id)
+                  bars.map((item) => {
+                    const tokensText = formatTokenExact(item.tokens)
+                    const label = t('band.bar', { title: item.title, tokens: tokensText })
+                    // A bar is one Session, and a bar is also the way back to it:
+                    // the whole column height is the hit area, so a 2px stub is
+                    // still a target, and the focus ring is the keyboard's
+                    // version of the hover card. Opening the Session is the same
+                    // call the lane cards use, so the board never invents its
+                    // own navigation.
+                    const enter = () => {
+                      setHoveredId(item.id)
+                      // The turn count is not a summary projection, so it is not
+                      // on the roster row until this Session is asked for its
+                      // complete face. One request per hovered Session; the
+                      // client's projection store caches the answer.
+                      if (typeof props.onPeek === 'function') props.onPeek(item.id)
+                    }
+                    return h(
+                      'button',
+                      {
+                        key: item.id,
+                        type: 'button',
+                        className:
+                          'tb-barHit' +
+                          (hot.has(item.id) ? ' is-hot' : '') +
+                          (item.tokens === 0 ? ' is-empty' : ''),
+                        'aria-label': label + ' · ' + t('band.barOpen'),
+                        style: { '--tb-bar-h': Math.max(2, Math.round((44 * item.tokens) / peak)) + 'px' },
+                        onClick: () => {
+                          if (typeof props.onOpenSession === 'function') props.onOpenSession(item.id)
+                        },
+                        onMouseEnter: enter,
+                        onMouseLeave: () => setHoveredId((current) => (current === item.id ? null : current)),
+                        onFocus: enter,
+                        onBlur: () => setHoveredId((current) => (current === item.id ? null : current)),
                       },
-                      onMouseLeave: () => setHoveredId((current) => (current === item.id ? null : current)),
-                    }),
-                  ),
+                      h('span', { className: 'tb-barFill', 'aria-hidden': true }),
+                    )
+                  }),
                 ),
                 hovered === null
                   ? null
@@ -3769,6 +3834,7 @@ window.__ModuleLoader__.load({
             turnErrors,
             onPeek: peekTurns,
             onToggle: toggleBand,
+            onOpenSession: open,
           }),
         ),
       )
