@@ -34,6 +34,8 @@ window.__ModuleLoader__.load({
     const TYPE_PREFIX = PACKAGE + '/types/' + NAMESPACE
     const PANEL_ID = 'tasks'
     const NS = 'taskboard'
+    /** The notification popover's id, for the header chip's aria-controls. */
+    const NOTIFY_POP_ID = 'tb-notify-pop'
     /** How long a Remote call waits for the namespace before giving up. */
     const READY_TIMEOUT_MS = 5000
     /** Finished Sessions shown per project before the rest fold away. */
@@ -83,6 +85,26 @@ window.__ModuleLoader__.load({
     const SHOUT_AUTO_COOLDOWN_MS = 10 * 60 * 1000
     /** How many recent Sessions the band's burn strip shows, newest last. */
     const BAND_BARS = 30
+    /**
+     * The same strip on a phone-width shell. The bars are a way back into a
+     * Session, so the narrow layout keeps a handful of them instead of hiding
+     * the whole strip: ten is what fits beside the reading at 760px, and the
+     * recent ones are the ones a person is looking for.
+     */
+    const BAND_BARS_NARROW = 10
+    /**
+     * How long the pointer must rest on a bar before the board asks the Session
+     * store for that Session's turn count. Sweeping the strip used to fire one
+     * projection read per bar crossed; a short rest keeps the card responsive
+     * without a request per pixel.
+     */
+    const PEEK_DELAY_MS = 140
+    /**
+     * The header's "updated at" is a stamp, not a stopwatch: it is redrawn every
+     * ten seconds and printed to the minute, while the roster underneath keeps
+     * ticking once a second for the running durations.
+     */
+    const CLOCK_TICK_MS = 10 * 1000
     /** A ripple lives for one animation; keep the tail short. */
     const RIPPLE_MS = 1700
     /**
@@ -201,6 +223,37 @@ window.__ModuleLoader__.load({
       'state.approval': '等待审批',
       'state.plan': '等待确认计划',
       'state.question': '等待回答',
+      // The running lane knows when a turn parks on the person and when it
+      // knocks off; both edges deserve a banner while nobody is looking. The
+      // permission itself lives in the operating system, so this lane also
+      // carries the guide that takes a person there.
+      'notify.close': '关闭通知设置',
+      'notify.entry': '打开通知',
+      'notify.entryOn': '通知已开启',
+      'notify.entryOff': '通知已关',
+      'notify.title': '打开系统通知',
+      'notify.lead': '任务完成、等你审批时弹窗提醒，不用一直盯着。',
+      'notify.enable': '开启通知',
+      'notify.enabling': '正在开启…',
+      'notify.failed': '没打开成功，去系统设置里看一下',
+      'notify.grantedTitle': '系统通知已开启',
+      'notify.grantedLead': '任务完成、需要你审批时会弹窗提醒。',
+      'notify.test': '发一条试试',
+      'notify.tested': '已发出，看看右上角',
+      'notify.deniedTitle': '系统通知被关掉了',
+      'notify.deniedLead': '在系统设置里允许通知，再回来刷新看板。',
+      'notify.note': '系统设置 › 通知 › DeepSeek Harness（网页则是浏览器）',
+      'notify.stripGo': '去开启 ›',
+      'notify.stripGoOn': '已开启',
+      'notify.stripGoDenied': '去打开 ›',
+      'notify.testTitle': '任务看板 · 测试通知',
+      'notify.testBody': '看到这一条，说明系统通知已经通了。',
+      'notify.approvalTitle': '需要你审批：{title}',
+      'notify.approvalBody': '{project} · 会话停下来等你',
+      'notify.approvalBodyBare': '会话停下来等你审批',
+      'notify.doneTitle': '任务完成：{title}',
+      'notify.doneBody': '{project} · 用时 {duration}',
+      'notify.noProject': '会话已结束',
       'col.finished': '未读',
       'col.running': '运行中',
       'col.queued': '排队中',
@@ -280,9 +333,13 @@ window.__ModuleLoader__.load({
       'band.barTurnsUnavailable': '轮次未接入',
       'band.barAgo': '最后活动于 {ago}前',
       'band.barsShort': '最近 {n} 个会话 · 点柱子打开',
+      'band.barsShortNarrow': '最近 {n} 个 · 点柱打开',
+      'band.barsKeys': '方向键选柱子，回车打开',
       'band.summary': '全部会话累计 {tokens} tokens（输入 {i}、输出 {o}），缓存命中 {p}%，今日收工 {f} 个，{n} 个会话在跑',
       'band.fold': '收起消耗',
       'band.unfold': '展开消耗',
+      'band.foldShort': '收起',
+      'band.unfoldShort': '展开',
       'band.bar': '{title}：{tokens} tokens',
       'band.barOpen': '点击打开这个会话',
       'band.noMeter': 'token 计量未接入',
@@ -338,6 +395,33 @@ window.__ModuleLoader__.load({
       'state.approval': 'Waiting for approval',
       'state.plan': 'Waiting for plan review',
       'state.question': 'Waiting for an answer',
+      'notify.close': 'Close notification settings',
+      'notify.entry': 'Notifications',
+      'notify.entryOn': 'Notifications on',
+      'notify.entryOff': 'Notifications off',
+      'notify.title': 'Turn on system notifications',
+      'notify.lead': 'A banner when a turn finishes or waits for approval.',
+      'notify.enable': 'Turn on',
+      'notify.enabling': 'Turning on…',
+      'notify.failed': 'Not enabled — check the system settings',
+      'notify.grantedTitle': 'System notifications are on',
+      'notify.grantedLead': 'You will get a banner when a turn finishes or needs your approval.',
+      'notify.test': 'Send a test',
+      'notify.tested': 'Sent — check the top-right corner',
+      'notify.deniedTitle': 'System notifications are off',
+      'notify.deniedLead': 'Allow notifications in System Settings › Notifications, then reload the board.',
+      'notify.note': 'System Settings › Notifications › DeepSeek Harness (or your browser)',
+      'notify.stripGo': 'Turn on ›',
+      'notify.stripGoOn': 'On',
+      'notify.stripGoDenied': 'Open ›',
+      'notify.testTitle': 'Task board · test notification',
+      'notify.testBody': 'If you can see this, system notifications are working.',
+      'notify.approvalTitle': 'Approval needed: {title}',
+      'notify.approvalBody': '{project} · the session is waiting',
+      'notify.approvalBodyBare': 'A session is waiting for your approval',
+      'notify.doneTitle': 'Turn finished: {title}',
+      'notify.doneBody': '{project} · took {duration}',
+      'notify.noProject': 'Session finished',
       'col.finished': 'Unread',
       'col.running': 'Running',
       'col.queued': 'Queued',
@@ -412,9 +496,13 @@ window.__ModuleLoader__.load({
       'band.barTurnsUnavailable': 'turns unavailable',
       'band.barAgo': 'last active {ago} ago',
       'band.barsShort': 'last {n} sessions · click a bar to open',
+      'band.barsShortNarrow': 'last {n} · tap a bar',
+      'band.barsKeys': 'arrow keys pick a bar, Enter opens it',
       'band.summary': '{tokens} tokens across every session ({i} in, {o} out), cache hit {p}%, {f} finished today, {n} sessions running',
       'band.fold': 'Collapse consumption',
       'band.unfold': 'Expand consumption',
+      'band.foldShort': 'Collapse',
+      'band.unfoldShort': 'Expand',
       'band.bar': '{title}: {tokens} tokens',
       'band.barOpen': 'click to open this Session',
       'band.noMeter': 'token meter not mounted',
@@ -522,6 +610,27 @@ window.__ModuleLoader__.load({
       '.tb-colBody > *{flex:0 0 auto}',
       '.tb-colTitle{align-items:center;gap:7px;display:inline-flex}',
       '.tb-colCount{min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2)}',
+      // ── The running lane's notification guide ─────────────────────────────
+      // Not a switch: the board cannot grant itself an operating-system
+      // permission, so the strip is the path to the one place that can, with
+      // the single press the page is allowed to make on the person's behalf.
+      // Two lines, never three: a lane 300px wide has no room for a paragraph,
+      // and the guide is a door, not a manual.
+      '.tb-notify{flex:none;display:flex;align-items:flex-start;gap:8px;margin:0 2px 4px;padding:8px 9px;border:1px dashed var(--dsw-alias-border-l2);border-radius:10px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 4%,transparent);min-width:0}',
+      '.tb-notifyIcon{flex:none;margin-top:1px;display:inline-flex;color:var(--dsw-alias-brand-primary)}',
+      '.tb-notifyText{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}',
+      '.tb-notifyTitle{display:block;font-size:12px;line-height:17px;font-weight:600;color:var(--dsw-alias-label-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.tb-notifyLead{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary)}',
+      '.tb-notifyBtn{flex:none;align-self:center;height:24px;padding:0 9px;border:1px solid transparent;border-radius:7px;background:var(--dsw-alias-brand-primary);color:#fff;font:inherit;font-size:11.5px;font-weight:500;line-height:22px;white-space:nowrap;cursor:pointer}',
+      '.tb-notifyBtn:hover:not(:disabled){filter:brightness(1.06)}',
+      '.tb-notifyBtn:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:1px}',
+      '.tb-notifyBtn:disabled{opacity:.6;cursor:default}',
+      '.tb-notifyBtn.is-ghost{background:transparent;border-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary)}',
+      '.tb-notifyBtn.is-ghost:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);filter:none}',
+      '.tb-notify[data-perm="granted"] .tb-notifyIcon{color:var(--dsw-alias-label-secondary)}',
+      '.tb-notify[data-perm="denied"]{border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 5%,transparent)}',
+      '.tb-notify[data-perm="denied"] .tb-notifyIcon{color:var(--dsw-alias-state-warn-primary)}',
+      '.tb-notify[data-perm="denied"] .tb-notifyLead{-webkit-line-clamp:3}',
       '.tb-dot{width:6px;height:6px;border-radius:50%;flex:none;display:inline-block}',
       '.tb-dot.running{background:var(--dsw-alias-brand-primary)}',
       '.tb-dot.queued{background:var(--dsw-alias-state-warn-primary)}',
@@ -785,7 +894,10 @@ window.__ModuleLoader__.load({
       '.tb-ember{flex:none;width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 80%,transparent);animation:tb-ember 1.6s ease-out infinite}',
       '.tb-ember.is-off{animation:none;opacity:.4}',
       '@keyframes tb-ember{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--dsw-alias-brand-primary) 42%,transparent)}100%{box-shadow:0 0 0 9px transparent}}',
-      '.tb-fold{position:relative;flex:none;align-self:center;width:22px;height:22px;margin-bottom:3px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background .12s ease,color .12s ease}',
+      // A word, not just a chevron: a bare arrow sitting between the big number
+      // and its unit read like a picker for the unit. "收起" says what it does.
+      '.tb-fold{position:relative;flex:none;align-self:center;height:22px;margin-bottom:3px;padding:0 7px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:background .12s ease,color .12s ease}',
+      '.tb-foldText{font-size:11px;line-height:1;letter-spacing:.02em;white-space:nowrap}',
       '.tb-fold:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
       '.tb-fold:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:1px}',
       '.tb-band.is-folded .tb-seal,.tb-band.is-folded .tb-bandSub,.tb-band.is-folded .tb-bars,.tb-band.is-folded .tb-barsCap{display:none}',
@@ -796,7 +908,7 @@ window.__ModuleLoader__.load({
       '.tb-band.is-folded .tb-bandDate{font-size:12px}',
       '.tb-band.is-folded .tb-bandSide{flex-direction:row;align-items:center;gap:14px}',
       '@media (width <= 1220px){.tb-bandSide{margin-inline-end:112px}}',
-      '@media (width <= 760px){.tb-bars{display:none}.tb-band{gap:14px;height:120px}.tb-bandNum{font-size:32px}.tb-bandSide{margin-inline-end:0}}',
+      '@media (width <= 760px){.tb-band{gap:12px;height:120px}.tb-bandNum{font-size:32px}.tb-bandSide{margin-inline-end:0;gap:5px}.tb-barHit{width:7px}.tb-bars{gap:1px}.tb-barsCap{font-size:10px;line-height:13px}}',
       '@media (prefers-reduced-motion: reduce){.tb-dots,.tb-blob,.tb-ember,.tb-barFill,.tb-barTip{animation:none}.tb-ripple{display:none}.tb-band{transition:none}.tb-barFill{transition:none}}',
       // ── The desk horn ─────────────────────────────────────────────────────
       // The board's one conversational voice. The stamp is the control and the
@@ -872,6 +984,9 @@ window.__ModuleLoader__.load({
       '.tb-cel .tb-rowAttention{background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 13%,transparent)}',
       '.tb-cel .tb-rowAttention:hover{background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 18%,transparent)}',
       '.tb-cel .tb-empty{border:1.5px dashed color-mix(in srgb,var(--sk-ink) 32%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent)}',
+      '.tb-cel .tb-notify{border:1.5px dashed color-mix(in srgb,var(--sk-ink) 34%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent)}',
+      '.tb-cel .tb-notifyIcon{color:var(--sk-ink)}',
+      '.tb-cel .tb-notifyTitle{color:var(--sk-ink);font-weight:600}',
       '.tb-cel .tb-emptySfx{color:color-mix(in srgb,var(--sk-ink) 15%,transparent)}',
       '.tb-cel .tb-emptyDoodle{color:color-mix(in srgb,var(--sk-ink) 17%,transparent)}',
       '.tb-cel .tb-more{color:var(--dsw-alias-label-secondary)}',
@@ -1105,6 +1220,18 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * The header's stamp to the minute. Seconds there were a stopwatch that
+     * never asked to be watched: the value only says when the board last read
+     * the roster, and a number that changes every second makes a quiet page look
+     * busy. The exact second stays in the element's `title` for anyone who
+     * wants it.
+     */
+    function formatClockMinutes(now) {
+      const date = new Date(now)
+      return pad2(date.getHours()) + ':' + pad2(date.getMinutes())
+    }
+
+    /**
      * A span as a stopwatch reads it: `M:SS`, or `H:MM:SS` past the hour, with
      * hours never wrapping at a day (`49:04:05` is legible, `2 天 3 小时` is
      * not). No units, no words, nothing to translate — the numbers carry it.
@@ -1139,6 +1266,104 @@ window.__ModuleLoader__.load({
       if (months < 12) return t('meta.agoMonths', { n: months })
       return t('meta.agoYears', { n: Math.max(1, Math.floor(days / 365)) })
     }
+
+    //#region notifications
+    /**
+     * How a running Session announces itself when nobody is looking: one system
+     * notification when it starts waiting on the person, and one when it knocks
+     * off while the page is in the background. The board is the only surface
+     * that sees both edges, so it is also the only thing that may punctuate
+     * them.
+     *
+     * The channel is the page's own Notification API: the desktop shell and a
+     * browser tab both raise the platform's banner from it. The permission
+     * belongs to the operating system rather than to the board, which is why
+     * the running lane carries a guide and a single "turn on" press instead of
+     * an on/off switch of its own.
+     */
+    function notificationsSupported() {
+      return typeof window !== 'undefined' && typeof window.Notification === 'function'
+    }
+
+    /** `granted`, `denied`, `default`, or `unsupported` — the four states the guide draws. */
+    function notificationPermission() {
+      if (notificationsSupported() === false) return 'unsupported'
+      try {
+        const value = window.Notification.permission
+        return value === 'granted' || value === 'denied' ? value : 'default'
+      } catch {
+        return 'unsupported'
+      }
+    }
+
+    /**
+     * One system notification, or nothing at all. A shell without the API, a
+     * permission the person has not given, and a constructor that throws all
+     * read the same: the board goes quiet rather than interrupting with an
+     * error. The press returns to the board through the caller's own opener, so
+     * a banner and a card are the same door.
+     */
+    function showNotification(title, body, tag, open) {
+      if (notificationPermission() !== 'granted') return false
+      try {
+        const notice = new window.Notification(title, { body, tag, renotify: false })
+        notice.onclick = () => {
+          try {
+            window.focus()
+          } catch {}
+          try {
+            notice.close()
+          } catch {}
+          if (typeof open === 'function') open()
+        }
+        return true
+      } catch {
+        return false
+      }
+    }
+
+    /**
+     * Which banners one roster update owes. `seen` is what the previous update
+     * left behind — Session id → its pending kind, title and whether it was
+     * running. The first update only seeds it: opening the board must not
+     * replay every approval and finish that was already on it.
+     *
+     * A Session that starts waiting for approval is announced even when the page
+     * is in front, because nothing else will: the turn is parked on the person.
+     * A finish is announced only when the person is looking somewhere else — on
+     * a focused board the card leaving the running lane already says it, while a
+     * window that is merely unfocused (another app in front) still needs the
+     * banner, which is why the test is "away", not `document.hidden`.
+     */
+    function notificationEvents(seen, running, finished, away) {
+      const events = []
+      const next = new Map()
+      for (const item of running) {
+        const before = seen.get(item.id)
+        const waiting = item.pending === 'approval'
+        next.set(item.id, { pending: item.pending, title: item.title, running: true })
+        if (before === undefined) continue
+        if (waiting === true && before.pending !== 'approval') {
+          events.push({ kind: 'approval', id: item.id, title: item.title, project: item.project?.title })
+        }
+      }
+      if (away === true) {
+        const doneById = new Map(finished.map((item) => [item.id, item]))
+        for (const [id, before] of seen) {
+          if (before.running !== true || next.has(id) === true) continue
+          const done = doneById.get(id)
+          events.push({
+            kind: 'done',
+            id,
+            title: done !== undefined ? done.title : before.title,
+            project: done !== undefined ? done.project?.title : undefined,
+            durationMs: done !== undefined ? done.lastDurationMs : undefined,
+          })
+        }
+      }
+      return { events, next }
+    }
+    //#endregion
 
     /** The last path segment, which is what a person calls the project. */
     function cwdLabel(cwd) {
@@ -2973,6 +3198,227 @@ window.__ModuleLoader__.load({
       )
     }
 
+    /** The notification guide's glyph: one bell, outline only. */
+    function BellIcon() {
+      return h(
+        'svg',
+        { width: 15, height: 15, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true, style: { display: 'block' } },
+        h('path', {
+          d: 'M8 2.3a3.3 3.3 0 0 0-3.3 3.3v2L3.6 10h8.8l-1.1-2.4v-2A3.3 3.3 0 0 0 8 2.3Z',
+          stroke: 'currentColor',
+          strokeWidth: 1.3,
+          strokeLinejoin: 'round',
+        }),
+        h('path', { d: 'M6.4 12.2a1.65 1.65 0 0 0 3.2 0', stroke: 'currentColor', strokeWidth: 1.3, strokeLinecap: 'round' }),
+      )
+    }
+
+    /**
+     * The four states of the notification copy, read in one place so the header
+     * popover and the running lane's strip cannot describe the permission
+     * differently. `tested` only changes the sentence right after a test banner
+     * was raised; `failed` belongs to the press that could not open the door.
+     */
+    function notifyCopy(t, permission, tested, failed) {
+      if (permission === 'granted') {
+        return {
+          title: t('notify.grantedTitle'),
+          lead: tested === true ? t('notify.tested') : t('notify.grantedLead'),
+        }
+      }
+      if (permission === 'denied') {
+        return { title: t('notify.deniedTitle'), lead: t('notify.deniedLead') }
+      }
+      return {
+        title: t('notify.title'),
+        lead: failed === true ? t('notify.failed') : t('notify.lead'),
+      }
+    }
+
+    /**
+     * The board's one notification control, in the header to the right of the
+     * update time. A compact state chip opens a small popover rather than acting
+     * on the press: the permission prompt only appears once, the system-settings
+     * path needs two lines, and a test banner is worth offering right where the
+     * state is shown. The press that actually asks for permission happens inside
+     * the popover, because it must be a real user gesture.
+     */
+    function NotifyEntry(props) {
+      const t = props.t
+      const permission = props.permission
+      const [busy, setBusy] = React.useState(false)
+      const [tested, setTested] = React.useState(false)
+      const [failed, setFailed] = React.useState(false)
+      const testTimer = React.useRef(0)
+      const wrap = React.useRef(null)
+      React.useEffect(
+        () => () => {
+          window.clearTimeout(testTimer.current)
+        },
+        [],
+      )
+      // The popover is a remark, not a modal: a press anywhere else or Escape
+      // puts it away. The capture phase keeps the dismissing press from being
+      // swallowed by the page underneath.
+      React.useEffect(() => {
+        if (props.open !== true) return undefined
+        const away = (event) => {
+          const node = wrap.current
+          if (node !== null && node !== undefined && typeof node.contains === 'function' && node.contains(event.target)) return
+          props.onClose()
+        }
+        const key = (event) => {
+          if (event.key === 'Escape') props.onClose()
+        }
+        document.addEventListener('mousedown', away, true)
+        document.addEventListener('keydown', key)
+        return () => {
+          document.removeEventListener('mousedown', away, true)
+          document.removeEventListener('keydown', key)
+        }
+      }, [props.open])
+
+      const enable = () => {
+        if (notificationsSupported() === false) return
+        setBusy(true)
+        setFailed(false)
+        let pending
+        try {
+          pending = window.Notification.requestPermission()
+        } catch {
+          pending = null
+        }
+        Promise.resolve(pending).then(
+          () => {
+            setBusy(false)
+            if (typeof props.onPermission === 'function') props.onPermission(notificationPermission())
+          },
+          () => {
+            setBusy(false)
+            setFailed(true)
+          },
+        )
+      }
+
+      const test = () => {
+        const shown = showNotification(t('notify.testTitle'), t('notify.testBody'), 'dsh-taskboard/test', null)
+        setTested(shown)
+        window.clearTimeout(testTimer.current)
+        testTimer.current = window.setTimeout(() => setTested(false), 3200)
+      }
+
+      if (permission === 'unsupported') return null
+      const copy = notifyCopy(t, permission, tested, failed)
+      const label =
+        permission === 'granted'
+          ? t('notify.entryOn')
+          : permission === 'denied'
+            ? t('notify.entryOff')
+            : t('notify.entry')
+      return h(
+        'div',
+        { className: 'tb-notifyWrap', ref: wrap },
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'tb-notifyEntry',
+            'data-state': permission,
+            title: copy.title,
+            'aria-expanded': props.open === true,
+            'aria-controls': props.open === true ? NOTIFY_POP_ID : undefined,
+            onClick: props.onToggle,
+          },
+          h(BellIcon, null),
+          h('span', { className: 'tb-notifyEntryLabel' }, label),
+        ),
+        props.open !== true
+          ? null
+          : h(
+              'div',
+              {
+                className: 'tb-notifyPop',
+                id: NOTIFY_POP_ID,
+                role: 'dialog',
+                'aria-label': copy.title,
+              },
+              h(
+                'div',
+                { className: 'tb-notifyPopHead' },
+                h('span', { className: 'tb-notifyPopTitle' }, copy.title),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'tb-notifyPopClose',
+                    title: t('notify.close'),
+                    'aria-label': t('notify.close'),
+                    onClick: props.onClose,
+                  },
+                  h(CloseGlyph, null),
+                ),
+              ),
+              h('p', { className: 'tb-notifyPopLead' }, copy.lead),
+              h('p', { className: 'tb-notifyNote' }, t('notify.note')),
+              permission === 'granted'
+                ? h(
+                    'div',
+                    { className: 'tb-notifyPopFoot' },
+                    h('button', { type: 'button', className: 'tb-notifyBtn is-ghost', onClick: test }, t('notify.test')),
+                  )
+                : permission === 'denied'
+                  ? null
+                  : h(
+                      'div',
+                      { className: 'tb-notifyPopFoot' },
+                      h(
+                        'button',
+                        { type: 'button', className: 'tb-notifyBtn', disabled: busy, onClick: enable },
+                        busy === true ? t('notify.enabling') : t('notify.enable'),
+                      ),
+                    ),
+            ),
+      )
+    }
+
+    /**
+     * The running lane's strip: the same four states, said where the work that
+     * benefits from them is listed. It does not ask for the permission itself —
+     * the one door is the header entry — so the whole strip is the press that
+     * opens that entry's popover, and the chip on its right says which state it
+     * will open onto.
+     */
+    function NotifyGuide(props) {
+      const t = props.t
+      const permission = props.permission
+      if (permission === 'unsupported') return null
+      const copy = notifyCopy(t, permission, false, false)
+      const go =
+        permission === 'granted'
+          ? t('notify.stripGoOn')
+          : permission === 'denied'
+            ? t('notify.stripGoDenied')
+            : t('notify.stripGo')
+      return h(
+        'button',
+        {
+          type: 'button',
+          className: 'tb-notify',
+          'data-perm': permission,
+          onClick: props.onOpen,
+          'aria-label': copy.title,
+        },
+        h('span', { className: 'tb-notifyIcon' }, h(BellIcon, null)),
+        h(
+          'span',
+          { className: 'tb-notifyText' },
+          h('span', { className: 'tb-notifyTitle' }, copy.title),
+          h('span', { className: 'tb-notifyLead', title: copy.lead }, copy.lead),
+        ),
+        h('span', { className: 'tb-notifyGo' }, go),
+      )
+    }
+
     function BoardColumn(props) {
       const t = props.t
       const kind = props.kind
@@ -3013,6 +3459,13 @@ window.__ModuleLoader__.load({
               )
             : null,
         ),
+        kind === 'running'
+          ? h(NotifyGuide, {
+              t,
+              permission: props.notifyPermission,
+              onPermission: props.onNotifyPermission,
+            })
+          : null,
         h(
           'div',
           { className: 'tb-colBody' },
@@ -3041,6 +3494,34 @@ window.__ModuleLoader__.load({
      * also refreshes the Host snapshot so durations stay live.
      */
     //#region consumption band
+    /**
+     * Whether the shell is narrow enough that the strip must shorten. Same
+     * breakpoint as the stylesheet's 760px rule, so the ten bars and the
+     * ten-bar layout always agree. Read through `matchMedia` rather than a
+     * resize listener: it fires exactly when the answer changes.
+     */
+    function useNarrowStrip() {
+      const [narrow, setNarrow] = React.useState(() => isNarrowStrip())
+      React.useEffect(() => {
+        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {}
+        const query = window.matchMedia('(max-width: 760px)')
+        const onChange = () => setNarrow(query.matches)
+        setNarrow(query.matches)
+        query.addEventListener('change', onChange)
+        return () => query.removeEventListener('change', onChange)
+      }, [])
+      return narrow
+    }
+
+    function isNarrowStrip() {
+      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+      try {
+        return window.matchMedia('(max-width: 760px)').matches
+      } catch {
+        return false
+      }
+    }
+
     /** Whether this machine asks for less motion; read once per change, not per frame. */
     function usePrefersReducedMotion() {
       const [reduced, setReduced] = React.useState(() => prefersReducedMotion())
@@ -3155,6 +3636,13 @@ window.__ModuleLoader__.load({
       // turn count lands after the card is already open, so the card must be
       // rebuilt from the current bar rather than from the hovered snapshot.
       const [hoveredId, setHoveredId] = React.useState(null)
+      // The strip's single tab stop. Thirty buttons would otherwise be thirty
+      // stops on the way to the page's next control; with a roving index the
+      // strip is one stop, and the arrow keys walk the bars inside it.
+      const [cursor, setCursor] = React.useState(-1)
+      const orderRef = React.useRef([])
+      const barRefs = React.useRef([])
+      const narrow = useNarrowStrip()
       const tokens = props.tokens
       const all = tokens !== undefined && tokens !== null ? tokens.all : undefined
       const hasMeter = all !== undefined && all.sessions > 0
@@ -3164,8 +3652,27 @@ window.__ModuleLoader__.load({
         all !== undefined && typeof all.cacheHit === 'number' ? Math.round(all.cacheHit * 100) : null
       const recent = tokens !== undefined && tokens !== null && Array.isArray(tokens.recent) ? tokens.recent : []
       // The strip is the last 30 Sessions, whether or not each of them spent
-      // anything: an empty one still draws a stub, so "30" means 30.
-      const bars = recent.slice(-BAND_BARS)
+      // anything: an empty one still draws a stub, so "30" means 30. A narrow
+      // shell keeps the most recent ten — the bars are a way back in, so they
+      // are not dropped there.
+      const incoming = recent.slice(-(narrow ? BAND_BARS_NARROW : BAND_BARS))
+      // While the pointer is on the strip (or a bar holds focus) the order is
+      // pinned. The roster re-reads every second and the strip is ordered by
+      // "last active", so a Session finishing mid-hover would otherwise slide
+      // every bar one slot left — and a click would open the neighbour. New or
+      // gone bars still enter and leave at the edges; the rest keep their slot
+      // until the pointer leaves.
+      const engaged = hoveredId !== null
+      if (engaged === false) {
+        orderRef.current = incoming.map((item) => item.id)
+      } else {
+        const present = new Map(incoming.map((item) => [item.id, item]))
+        const kept = orderRef.current.filter((id) => present.has(id))
+        for (const item of incoming) if (kept.includes(item.id) === false) kept.push(item.id)
+        orderRef.current = kept
+      }
+      const byId = new Map(incoming.map((item) => [item.id, item]))
+      const bars = orderRef.current.map((id) => byId.get(id)).filter(Boolean)
       const peak = bars.reduce((max, item) => Math.max(max, item.tokens), 1)
       const hot = new Set(
         [...bars]
@@ -3174,6 +3681,15 @@ window.__ModuleLoader__.load({
           .map((item) => item.id),
       )
       const hovered = hoveredId === null ? null : bars.find((item) => item.id === hoveredId) ?? null
+      // The tab stop follows the last bar touched or focused; a shrunk strip
+      // clamps it to the newest bar rather than leaving it off the end.
+      const activeIndex = cursor >= 0 && cursor < bars.length ? cursor : bars.length - 1
+      const focusBar = (to) => {
+        const next = Math.max(0, Math.min(bars.length - 1, to))
+        setCursor(next)
+        const element = barRefs.current[next]
+        if (element !== null && element !== undefined) element.focus()
+      }
       // A bar can leave the strip while its card is open (the roster re-reads
       // every second); drop the card rather than describing a gone bar.
       React.useEffect(() => {
@@ -3238,6 +3754,7 @@ window.__ModuleLoader__.load({
                   'aria-expanded': !folded,
                   onClick: props.onToggle,
                 },
+                h('span', { className: 'tb-foldText' }, folded ? t('band.unfoldShort') : t('band.foldShort')),
                 h(ChevronIcon, { up: folded }),
               ),
             ),
@@ -3262,12 +3779,24 @@ window.__ModuleLoader__.load({
                 'div',
                 { className: 'tb-barsWrap' },
                 // One bar is one Session, not one day. Without this caption the
-                // strip reads as a date series, which it is not.
-                h('div', { className: 'tb-barsCap' }, t('band.barsShort', { n: bars.length })),
+                // strip reads as a date series, which it is not; on a narrow
+                // shell it also names the gesture, since the strip there is only
+                // ten bars wide.
                 h(
                   'div',
-                  { className: 'tb-bars' },
-                  bars.map((item) => {
+                  { className: 'tb-barsCap' },
+                  narrow
+                    ? t('band.barsShortNarrow', { n: bars.length })
+                    : t('band.barsShort', { n: bars.length }),
+                ),
+                h(
+                  'div',
+                  {
+                    className: 'tb-bars',
+                    role: 'group',
+                    'aria-label': t('band.bars', { n: bars.length }) + ' · ' + t('band.barsKeys'),
+                  },
+                  bars.map((item, index) => {
                     const tokensText = formatTokenExact(item.tokens)
                     const label = t('band.bar', { title: item.title, tokens: tokensText })
                     // A bar is one Session, and a bar is also the way back to it:
@@ -3277,18 +3806,27 @@ window.__ModuleLoader__.load({
                     // call the lane cards use, so the board never invents its
                     // own navigation.
                     const enter = () => {
+                      setCursor(index)
                       setHoveredId(item.id)
                       // The turn count is not a summary projection, so it is not
                       // on the roster row until this Session is asked for its
-                      // complete face. One request per hovered Session; the
-                      // client's projection store caches the answer.
+                      // complete face. The page debounces that ask; the client's
+                      // projection store caches the answer.
                       if (typeof props.onPeek === 'function') props.onPeek(item.id)
                     }
+                    const leave = () => setHoveredId((current) => (current === item.id ? null : current))
                     return h(
                       'button',
                       {
                         key: item.id,
                         type: 'button',
+                        ref: (element) => {
+                          barRefs.current[index] = element
+                        },
+                        // One stop for the strip, then the arrows. A click or a
+                        // hover moves the stop to that bar, so Tab returns where
+                        // the pointer left off.
+                        tabIndex: index === activeIndex ? 0 : -1,
                         className:
                           'tb-barHit' +
                           (hot.has(item.id) ? ' is-hot' : '') +
@@ -3299,9 +3837,24 @@ window.__ModuleLoader__.load({
                           if (typeof props.onOpenSession === 'function') props.onOpenSession(item.id)
                         },
                         onMouseEnter: enter,
-                        onMouseLeave: () => setHoveredId((current) => (current === item.id ? null : current)),
+                        onMouseLeave: leave,
                         onFocus: enter,
-                        onBlur: () => setHoveredId((current) => (current === item.id ? null : current)),
+                        onBlur: leave,
+                        onKeyDown: (event) => {
+                          if (event.key === 'ArrowLeft') {
+                            event.preventDefault()
+                            focusBar(index - 1)
+                          } else if (event.key === 'ArrowRight') {
+                            event.preventDefault()
+                            focusBar(index + 1)
+                          } else if (event.key === 'Home') {
+                            event.preventDefault()
+                            focusBar(0)
+                          } else if (event.key === 'End') {
+                            event.preventDefault()
+                            focusBar(bars.length - 1)
+                          }
+                        },
                       },
                       h('span', { className: 'tb-barFill', 'aria-hidden': true }),
                     )
@@ -3390,6 +3943,13 @@ window.__ModuleLoader__.load({
       }, [scheduleStore])
       const firstSeen = React.useRef(new Map())
       const [now, setNow] = React.useState(() => Date.now())
+      // The header's stamp runs on its own ten-second clock and prints to the
+      // minute; `now` keeps its one-second tick for the running durations.
+      const [stamp, setStamp] = React.useState(now)
+      React.useEffect(() => {
+        const timer = setInterval(() => setStamp(Date.now()), CLOCK_TICK_MS)
+        return () => clearInterval(timer)
+      }, [])
       const [host, setHost] = React.useState(null)
       const [hostDown, setHostDown] = React.useState(false)
       // The Sakuga skin draws its objects with a 2px ink outline and a hard cast
@@ -3414,6 +3974,8 @@ window.__ModuleLoader__.load({
       // until the roster carries the value, then the number.
       const [turnErrors, setTurnErrors] = React.useState(EMPTY_TURN_ERRORS)
       const turnPeeked = React.useRef(new Set())
+      /** The pending "rest before reading a Session's turns" timer. */
+      const peekTimer = React.useRef(0)
       // The desk horn: the line currently on screen, its timer, and the id of
       // the previous line so two presses do not repeat the same joke.
       const [shout, setShout] = React.useState(null)
@@ -3447,35 +4009,51 @@ window.__ModuleLoader__.load({
       const peekTurns = React.useCallback(
         (id) => {
           if (typeof id !== 'string' || id === '' || turnPeeked.current.has(id)) return
-          turnPeeked.current.add(id)
-          const api = props.sessionApi
-          if (api === null || api === undefined || typeof api.refreshProjections !== 'function') {
-            setTurnErrors((current) => (current[id] === true ? current : { ...current, [id]: true }))
-            return
-          }
-          // If the read resolves but the projection face still has no
-          // `sessionStats` (a shell with the unit absent, or a migration-cached
-          // face), no later event will bring the number: after this grace the
-          // card must say so instead of "counting…" forever.
-          const timer = window.setTimeout(() => {
-            setTurnErrors((current) => (current[id] === true ? current : { ...current, [id]: true }))
-          }, 1600)
-          let pending
-          try {
-            pending = api.refreshProjections(id)
-          } catch {
-            window.clearTimeout(timer)
-            turnPeeked.current.delete(id)
-            setTurnErrors((current) => (current[id] === true ? current : { ...current, [id]: true }))
-            return
-          }
-          Promise.resolve(pending).catch(() => {
-            window.clearTimeout(timer)
-            turnPeeked.current.delete(id)
-            setTurnErrors((current) => (current[id] === true ? current : { ...current, [id]: true }))
-          })
+          // Rest first: sweeping the strip must not fire one read per bar. The
+          // last id wins, and a rest of PEEK_DELAY_MS is short enough that the
+          // card's "counting…" line is still a pause, not a blank.
+          if (peekTimer.current !== 0) window.clearTimeout(peekTimer.current)
+          peekTimer.current = window.setTimeout(() => {
+            peekTimer.current = 0
+            if (turnPeeked.current.has(id)) return
+            turnPeeked.current.add(id)
+            const api = props.sessionApi
+            if (api === null || api === undefined || typeof api.refreshProjections !== 'function') {
+              setTurnErrors((current) => (current[id] === true ? current : { ...current, [id]: true }))
+              return
+            }
+            // If the read resolves but the projection face still has no
+            // `sessionStats` (a shell with the unit absent, or a migration-cached
+            // face), no later event will bring the number: after this grace the
+            // card must say so instead of "counting…" forever.
+            const timer = window.setTimeout(() => {
+              setTurnErrors((current) => (current[id] === true ? current : { ...current, [id]: true }))
+            }, 1600)
+            let pending
+            try {
+              pending = api.refreshProjections(id)
+            } catch {
+              window.clearTimeout(timer)
+              turnPeeked.current.delete(id)
+              setTurnErrors((current) => (current[id] === true ? current : { ...current, [id]: true }))
+              return
+            }
+            Promise.resolve(pending).catch(() => {
+              window.clearTimeout(timer)
+              turnPeeked.current.delete(id)
+              setTurnErrors((current) => (current[id] === true ? current : { ...current, [id]: true }))
+            })
+          }, PEEK_DELAY_MS)
         },
         [props.sessionApi],
+      )
+
+      // A pending peek must not fire after the page is gone.
+      React.useEffect(
+        () => () => {
+          if (peekTimer.current !== 0) window.clearTimeout(peekTimer.current)
+        },
+        [],
       )
 
       React.useEffect(() => {
@@ -3506,6 +4084,57 @@ window.__ModuleLoader__.load({
       const open = (id) => {
         if (typeof props.openSession === 'function') props.openSession(id)
       }
+
+      // ── System notifications ──────────────────────────────────────────────
+      // The page is the only surface that sees a turn start waiting on the
+      // person and a turn knock off, so it raises the banner for both. The
+      // permission belongs to the system and is re-read whenever the window
+      // regains focus: the person may have just changed it in Settings and come
+      // back, and the guide must show the new state without a reload.
+      const [notifyPermission, setNotifyPermission] = React.useState(() => notificationPermission())
+      const notified = React.useRef(new Map())
+      const openRef = React.useRef(open)
+      React.useEffect(() => {
+        openRef.current = open
+      })
+      React.useEffect(() => {
+        const sync = () => setNotifyPermission(notificationPermission())
+        window.addEventListener('focus', sync)
+        document.addEventListener('visibilitychange', sync)
+        return () => {
+          window.removeEventListener('focus', sync)
+          document.removeEventListener('visibilitychange', sync)
+        }
+      }, [])
+      React.useEffect(() => {
+        const plan = notificationEvents(
+          notified.current,
+          board.running,
+          board.finished,
+          document.hidden === true || document.hasFocus() === false,
+        )
+        notified.current = plan.next
+        if (notifyPermission !== 'granted') return
+        for (const event of plan.events) {
+          const project = typeof event.project === 'string' ? event.project : ''
+          if (event.kind === 'approval') {
+            showNotification(
+              t('notify.approvalTitle', { title: event.title }),
+              project === '' ? t('notify.approvalBodyBare') : t('notify.approvalBody', { project }),
+              'dsh-taskboard/approval/' + event.id,
+              () => openRef.current(event.id),
+            )
+            continue
+          }
+          const duration = typeof event.durationMs === 'number' ? formatDuration(event.durationMs) : ''
+          showNotification(
+            t('notify.doneTitle', { title: event.title }),
+            project === '' ? t('notify.noProject') : duration === '' ? project : t('notify.doneBody', { project, duration }),
+            'dsh-taskboard/done/' + event.id,
+            () => openRef.current(event.id),
+          )
+        }
+      }, [board.running, board.finished, notifyPermission, t])
 
       // ── The band's live figures ──────────────────────────────────────────
       // The burn rate is what the page itself saw: a lifetime total only ever
@@ -3795,7 +4424,7 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'tb-clock' },
-              h('span', null, t('meta.updated', { time: formatClock(now) })),
+              h('span', { title: formatClock(stamp) }, t('meta.updated', { time: formatClockMinutes(stamp) })),
               hostDown ? h('span', { className: 'tb-warn' }, t('meta.hostUnavailable')) : null,
             ),
           ),
@@ -3818,6 +4447,8 @@ window.__ModuleLoader__.load({
               now,
               t,
               onOpen: open,
+              notifyPermission,
+              onNotifyPermission: setNotifyPermission,
             }),
             h(BoardColumn, { kind: 'queued', items: board.queued, now, t, onOpen: open }),
           ),
