@@ -228,9 +228,7 @@ window.__ModuleLoader__.load({
       // permission itself lives in the operating system, so this lane also
       // carries the guide that takes a person there.
       'notify.close': '关闭通知设置',
-      'notify.entry': '打开通知',
-      'notify.entryOn': '通知已开启',
-      'notify.entryOff': '通知已关',
+      'notify.entry': '通知',
       'notify.title': '打开系统通知',
       'notify.lead': '任务完成、等你审批时弹窗提醒，不用一直盯着。',
       'notify.enable': '开启通知',
@@ -243,9 +241,6 @@ window.__ModuleLoader__.load({
       'notify.deniedTitle': '系统通知被关掉了',
       'notify.deniedLead': '在系统设置里允许通知，再回来刷新看板。',
       'notify.note': '系统设置 › 通知 › DeepSeek Harness（网页则是浏览器）',
-      'notify.stripGo': '去开启 ›',
-      'notify.stripGoOn': '已开启',
-      'notify.stripGoDenied': '去打开 ›',
       'notify.testTitle': '任务看板 · 测试通知',
       'notify.testBody': '看到这一条，说明系统通知已经通了。',
       'notify.approvalTitle': '需要你审批：{title}',
@@ -397,8 +392,6 @@ window.__ModuleLoader__.load({
       'state.question': 'Waiting for an answer',
       'notify.close': 'Close notification settings',
       'notify.entry': 'Notifications',
-      'notify.entryOn': 'Notifications on',
-      'notify.entryOff': 'Notifications off',
       'notify.title': 'Turn on system notifications',
       'notify.lead': 'A banner when a turn finishes or waits for approval.',
       'notify.enable': 'Turn on',
@@ -411,9 +404,6 @@ window.__ModuleLoader__.load({
       'notify.deniedTitle': 'System notifications are off',
       'notify.deniedLead': 'Allow notifications in System Settings › Notifications, then reload the board.',
       'notify.note': 'System Settings › Notifications › DeepSeek Harness (or your browser)',
-      'notify.stripGo': 'Turn on ›',
-      'notify.stripGoOn': 'On',
-      'notify.stripGoDenied': 'Open ›',
       'notify.testTitle': 'Task board · test notification',
       'notify.testBody': 'If you can see this, system notifications are working.',
       'notify.approvalTitle': 'Approval needed: {title}',
@@ -610,27 +600,37 @@ window.__ModuleLoader__.load({
       '.tb-colBody > *{flex:0 0 auto}',
       '.tb-colTitle{align-items:center;gap:7px;display:inline-flex}',
       '.tb-colCount{min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2)}',
-      // ── The running lane's notification guide ─────────────────────────────
-      // Not a switch: the board cannot grant itself an operating-system
-      // permission, so the strip is the path to the one place that can, with
-      // the single press the page is allowed to make on the person's behalf.
-      // Two lines, never three: a lane 300px wide has no room for a paragraph,
-      // and the guide is a door, not a manual.
-      '.tb-notify{flex:none;display:flex;align-items:flex-start;gap:8px;margin:0 2px 4px;padding:8px 9px;border:1px dashed var(--dsw-alias-border-l2);border-radius:10px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 4%,transparent);min-width:0}',
-      '.tb-notifyIcon{flex:none;margin-top:1px;display:inline-flex;color:var(--dsw-alias-brand-primary)}',
-      '.tb-notifyText{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}',
-      '.tb-notifyTitle{display:block;font-size:12px;line-height:17px;font-weight:600;color:var(--dsw-alias-label-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '.tb-notifyLead{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary)}',
-      '.tb-notifyBtn{flex:none;align-self:center;height:24px;padding:0 9px;border:1px solid transparent;border-radius:7px;background:var(--dsw-alias-brand-primary);color:#fff;font:inherit;font-size:11.5px;font-weight:500;line-height:22px;white-space:nowrap;cursor:pointer}',
+      // ── The header's notification entry ──────────────────────────────────
+      // A bell beside the update time, not a switch and not a card: the four
+      // permission states are one chip, and the popover it opens is where the
+      // permission is actually asked for (the press must be a user gesture) and
+      // where the system-settings path is written out. Keeping it in the header
+      // means the running lane stays a list of work, with nothing to read past.
+      '.tb-headingRight{display:flex;align-items:center;gap:10px;min-width:0}',
+      '.tb-notifyWrap{position:relative;display:inline-flex;align-items:center;flex:none}',
+      '.tb-notifyEntry{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:18px;white-space:nowrap;cursor:pointer;transition:background .12s ease,color .12s ease,border-color .12s ease}',
+      '.tb-notifyEntry:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
+      '.tb-notifyEntry:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:2px}',
+      '.tb-notifyEntry:active{transform:translateY(1px)}',
+      '.tb-notifyEntry[data-state="default"]{color:var(--dsw-alias-brand-primary);border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 38%,transparent)}',
+      '.tb-notifyEntry[data-state="denied"]{color:var(--dsw-alias-state-warn-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 45%,transparent)}',
+      '.tb-notifyEntryLabel{white-space:nowrap}',
+      '.tb-notifyPop{position:absolute;right:0;top:calc(100% + 8px);z-index:40;box-sizing:border-box;width:308px;max-width:calc(100vw - 32px);padding:12px 13px;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);box-shadow:0 16px 38px rgba(20,16,50,.18),0 2px 6px rgba(20,16,50,.08);display:flex;flex-direction:column;gap:8px;text-align:start;cursor:default;animation:tb-guideIn .16s ease-out}',
+      '@media (prefers-reduced-motion: reduce){.tb-notifyPop{animation:none}}',
+      '.tb-notifyPopHead{display:flex;align-items:flex-start;gap:8px}',
+      '.tb-notifyPopTitle{flex:1;min-width:0;font-size:13px;line-height:19px;font-weight:600}',
+      '.tb-notifyPopClose{flex:none;width:22px;height:22px;margin:-2px -4px 0 0;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}',
+      '.tb-notifyPopClose:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
+      '.tb-notifyPopClose:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:1px}',
+      '.tb-notifyPopLead{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}',
+      '.tb-notifyNote{margin:0;padding-left:8px;border-left:2px solid var(--dsw-alias-border-l1);font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary)}',
+      '.tb-notifyPopFoot{display:flex;align-items:center;gap:8px;justify-content:flex-end}',
+      '.tb-notifyBtn{box-sizing:border-box;height:26px;padding:0 12px;border-radius:8px;border:1px solid transparent;background:var(--dsw-alias-brand-primary);color:#fff;font:inherit;font-size:12px;font-weight:500;cursor:pointer}',
       '.tb-notifyBtn:hover:not(:disabled){filter:brightness(1.06)}',
       '.tb-notifyBtn:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:1px}',
       '.tb-notifyBtn:disabled{opacity:.6;cursor:default}',
       '.tb-notifyBtn.is-ghost{background:transparent;border-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary)}',
       '.tb-notifyBtn.is-ghost:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);filter:none}',
-      '.tb-notify[data-perm="granted"] .tb-notifyIcon{color:var(--dsw-alias-label-secondary)}',
-      '.tb-notify[data-perm="denied"]{border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 45%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 5%,transparent)}',
-      '.tb-notify[data-perm="denied"] .tb-notifyIcon{color:var(--dsw-alias-state-warn-primary)}',
-      '.tb-notify[data-perm="denied"] .tb-notifyLead{-webkit-line-clamp:3}',
       '.tb-dot{width:6px;height:6px;border-radius:50%;flex:none;display:inline-block}',
       '.tb-dot.running{background:var(--dsw-alias-brand-primary)}',
       '.tb-dot.queued{background:var(--dsw-alias-state-warn-primary)}',
@@ -984,9 +984,9 @@ window.__ModuleLoader__.load({
       '.tb-cel .tb-rowAttention{background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 13%,transparent)}',
       '.tb-cel .tb-rowAttention:hover{background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 18%,transparent)}',
       '.tb-cel .tb-empty{border:1.5px dashed color-mix(in srgb,var(--sk-ink) 32%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent)}',
-      '.tb-cel .tb-notify{border:1.5px dashed color-mix(in srgb,var(--sk-ink) 34%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent)}',
-      '.tb-cel .tb-notifyIcon{color:var(--sk-ink)}',
-      '.tb-cel .tb-notifyTitle{color:var(--sk-ink);font-weight:600}',
+      '.tb-cel .tb-notifyEntry{border:1.5px solid var(--sk-ink);background:var(--dsw-alias-bg-layer-1);color:var(--sk-ink);box-shadow:2px 2px 0 var(--sk-cast);font-weight:600}',
+      '.tb-cel .tb-notifyEntry[data-state="denied"]{color:var(--dsw-alias-state-warn-primary)}',
+      '.tb-cel .tb-notifyPop{border:1.5px solid var(--sk-ink);box-shadow:5px 5px 0 var(--sk-cast)}',
       '.tb-cel .tb-emptySfx{color:color-mix(in srgb,var(--sk-ink) 15%,transparent)}',
       '.tb-cel .tb-emptyDoodle{color:color-mix(in srgb,var(--sk-ink) 17%,transparent)}',
       '.tb-cel .tb-more{color:var(--dsw-alias-label-secondary)}',
@@ -3284,14 +3284,21 @@ window.__ModuleLoader__.load({
         setFailed(false)
         let pending
         try {
-          pending = window.Notification.requestPermission()
+          pending = typeof window.Notification.requestPermission === 'function'
+            ? window.Notification.requestPermission()
+            : null
         } catch {
           pending = null
         }
         Promise.resolve(pending).then(
           () => {
             setBusy(false)
-            if (typeof props.onPermission === 'function') props.onPermission(notificationPermission())
+            const next = notificationPermission()
+            if (typeof props.onPermission === 'function') props.onPermission(next)
+            // A dismissed prompt leaves the permission at `default`; the press
+            // did not open the door, so the popover says so instead of showing
+            // the same invitation again.
+            if (next === 'default') setFailed(true)
           },
           () => {
             setBusy(false)
@@ -3309,12 +3316,7 @@ window.__ModuleLoader__.load({
 
       if (permission === 'unsupported') return null
       const copy = notifyCopy(t, permission, tested, failed)
-      const label =
-        permission === 'granted'
-          ? t('notify.entryOn')
-          : permission === 'denied'
-            ? t('notify.entryOff')
-            : t('notify.entry')
+      const label = t('notify.entry')
       return h(
         'div',
         { className: 'tb-notifyWrap', ref: wrap },
@@ -3381,44 +3383,6 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /**
-     * The running lane's strip: the same four states, said where the work that
-     * benefits from them is listed. It does not ask for the permission itself —
-     * the one door is the header entry — so the whole strip is the press that
-     * opens that entry's popover, and the chip on its right says which state it
-     * will open onto.
-     */
-    function NotifyGuide(props) {
-      const t = props.t
-      const permission = props.permission
-      if (permission === 'unsupported') return null
-      const copy = notifyCopy(t, permission, false, false)
-      const go =
-        permission === 'granted'
-          ? t('notify.stripGoOn')
-          : permission === 'denied'
-            ? t('notify.stripGoDenied')
-            : t('notify.stripGo')
-      return h(
-        'button',
-        {
-          type: 'button',
-          className: 'tb-notify',
-          'data-perm': permission,
-          onClick: props.onOpen,
-          'aria-label': copy.title,
-        },
-        h('span', { className: 'tb-notifyIcon' }, h(BellIcon, null)),
-        h(
-          'span',
-          { className: 'tb-notifyText' },
-          h('span', { className: 'tb-notifyTitle' }, copy.title),
-          h('span', { className: 'tb-notifyLead', title: copy.lead }, copy.lead),
-        ),
-        h('span', { className: 'tb-notifyGo' }, go),
-      )
-    }
-
     function BoardColumn(props) {
       const t = props.t
       const kind = props.kind
@@ -3459,13 +3423,6 @@ window.__ModuleLoader__.load({
               )
             : null,
         ),
-        kind === 'running'
-          ? h(NotifyGuide, {
-              t,
-              permission: props.notifyPermission,
-              onPermission: props.onNotifyPermission,
-            })
-          : null,
         h(
           'div',
           { className: 'tb-colBody' },
@@ -4092,6 +4049,7 @@ window.__ModuleLoader__.load({
       // regains focus: the person may have just changed it in Settings and come
       // back, and the guide must show the new state without a reload.
       const [notifyPermission, setNotifyPermission] = React.useState(() => notificationPermission())
+      const [notifyOpen, setNotifyOpen] = React.useState(false)
       const notified = React.useRef(new Map())
       const openRef = React.useRef(open)
       React.useEffect(() => {
@@ -4423,9 +4381,21 @@ window.__ModuleLoader__.load({
             ),
             h(
               'div',
-              { className: 'tb-clock' },
-              h('span', { title: formatClock(stamp) }, t('meta.updated', { time: formatClockMinutes(stamp) })),
-              hostDown ? h('span', { className: 'tb-warn' }, t('meta.hostUnavailable')) : null,
+              { className: 'tb-headingRight' },
+              h(
+                'div',
+                { className: 'tb-clock' },
+                h('span', { title: formatClock(stamp) }, t('meta.updated', { time: formatClockMinutes(stamp) })),
+                hostDown ? h('span', { className: 'tb-warn' }, t('meta.hostUnavailable')) : null,
+              ),
+              h(NotifyEntry, {
+                t,
+                permission: notifyPermission,
+                open: notifyOpen,
+                onToggle: () => setNotifyOpen((value) => !value),
+                onClose: () => setNotifyOpen(false),
+                onPermission: setNotifyPermission,
+              }),
             ),
           ),
           h(
@@ -4447,8 +4417,6 @@ window.__ModuleLoader__.load({
               now,
               t,
               onOpen: open,
-              notifyPermission,
-              onNotifyPermission: setNotifyPermission,
             }),
             h(BoardColumn, { kind: 'queued', items: board.queued, now, t, onOpen: open }),
           ),
