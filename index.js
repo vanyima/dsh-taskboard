@@ -16,6 +16,12 @@
  * @module @local/dsh-taskboard
  */
 
+import { spawn } from 'node:child_process'
+import { createRequire } from 'node:module'
+
+/** The Host runs inside the desktop app's main process, where Electron is reachable. */
+const requireFromHere = createRequire(import.meta.url)
+
 export const name = 'dsh-taskboard'
 
 /** The registry of live Agents is the only Host dependency. */
@@ -47,12 +53,28 @@ const SNAPSHOT = {
   result: codec(TYPE_PREFIX + '/Snapshot', parseRecord),
 }
 
+/**
+ * The second invocation: put the person in front of the operating system's
+ * notification switch. A page cannot do that itself — Electron denies every
+ * window-open or navigation whose URL is not http(s) — so the Host opens it
+ * with the desktop shell, falling back to the platform's own opener.
+ */
+const OPEN_SETTINGS = {
+  id: PACKAGE + '#' + NAMESPACE + '/openNotificationSettings',
+  service: NAMESPACE,
+  namespace: NAMESPACE,
+  method: 'openNotificationSettings',
+  invocation: { kind: 'direct' },
+  parameters: [],
+  result: codec(TYPE_PREFIX + '/OpenResult', parseRecord),
+}
+
 /** The Host face of the contribution. */
 const HOST_CONTRIBUTION = {
   package: PACKAGE,
   face: 'host',
   schemas: [],
-  invocations: [SNAPSHOT],
+  invocations: [SNAPSHOT, OPEN_SETTINGS],
   model: { services: [], events: [], objects: [] },
 }
 
@@ -209,7 +231,14 @@ export function apply(ctx) {
     const sessions = {}
     const total = { uncachedInputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 }
     for (const [id, buckets] of current.sessions) {
-      sessions[id] = { ...buckets }
+      // Only the four buckets cross the wire; the ledger's own bookkeeping
+      // (`id`) stays on this side.
+      sessions[id] = {
+        uncachedInputTokens: buckets.uncachedInputTokens,
+        outputTokens: buckets.outputTokens,
+        cacheReadTokens: buckets.cacheReadTokens,
+        cacheWriteTokens: buckets.cacheWriteTokens,
+      }
       total.uncachedInputTokens += buckets.uncachedInputTokens
       total.outputTokens += buckets.outputTokens
       total.cacheReadTokens += buckets.cacheReadTokens
@@ -274,6 +303,39 @@ export function apply(ctx) {
         sessions[sessionId] = entry
       }
       return { now, host: true, sessions, today: todayView(now) }
+    },
+
+    /**
+     * Open the notifications pane of the operating system. Returns whether a
+     * target exists and a launch was attempted; a desktop shell that refuses is
+     * still a board that keeps working, so nothing here throws.
+     */
+    openNotificationSettings() {
+      const target =
+        process.platform === 'darwin'
+          ? 'x-apple.systempreferences:com.apple.Notifications-Settings.extension'
+          : process.platform === 'win32'
+            ? 'ms-settings:notifications'
+            : ''
+      if (target === '') return { opened: false, reason: 'unsupported-platform' }
+      // Preferred inside the desktop app: Electron's own external opener, which
+      // knows how to hand a URL scheme to the OS.
+      try {
+        const electron = requireFromHere('electron')
+        if (electron !== null && electron !== undefined && electron.shell !== undefined && typeof electron.shell.openExternal === 'function') {
+          void Promise.resolve(electron.shell.openExternal(target)).catch(() => {})
+          return { opened: true }
+        }
+      } catch {}
+      // Fallback for a Host running outside the desktop shell.
+      try {
+        const command = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer.exe' : 'xdg-open'
+        const child = spawn(command, [target], { detached: true, stdio: 'ignore' })
+        child.unref()
+        return { opened: true }
+      } catch {
+        return { opened: false, reason: 'launch-failed' }
+      }
     },
   }
 

@@ -80,6 +80,8 @@ window.__ModuleLoader__.load({
      * the other.
      */
     const BAND_KEY = 'dsh.taskboard.band.v1'
+    /** Which figure the band's strip draws: lifetime spend, or the day's. */
+    const BAND_MODE_KEY = 'dsh.taskboard.bandMode.v1'
     /** How many recent Sessions the band's burn strip shows, newest last. */
     const BAND_BARS = 30
     /**
@@ -193,7 +195,19 @@ window.__ModuleLoader__.load({
       result: codec(TYPE_PREFIX + '/Snapshot', parseRecord),
     }
 
-    const REMOTE_CONTRIBUTION = { package: PACKAGE, descriptors: [SNAPSHOT] }
+    const OPEN_SETTINGS = {
+      id: PACKAGE + '#' + NAMESPACE + '/openNotificationSettings',
+      service: NAMESPACE,
+      namespace: NAMESPACE,
+      method: 'openNotificationSettings',
+      invocation: { kind: 'direct' },
+      parameters: [],
+      result: codec(TYPE_PREFIX + '/OpenResult', parseRecord),
+    }
+
+    const REMOTE_CONTRIBUTION = { package: PACKAGE, descriptors: [SNAPSHOT, OPEN_SETTINGS] }
+    /** A Host from before the notification entry knows only the timing call. */
+    const REMOTE_CONTRIBUTION_TIMINGS = { package: PACKAGE, descriptors: [SNAPSHOT] }
     //#endregion
 
     //#region dictionaries
@@ -226,6 +240,7 @@ window.__ModuleLoader__.load({
       // carries the guide that takes a person there.
       'notify.close': '关闭通知设置',
       'notify.entry': '通知',
+      'notify.tag': '通知',
       'notify.title': '打开系统通知',
       'notify.lead': '任务完成、等你审批时弹窗提醒，不用一直盯着。',
       'notify.unsupportedTitle': '当前环境不支持系统通知',
@@ -330,6 +345,16 @@ window.__ModuleLoader__.load({
       'band.barsShort': '最近 {n} 个会话 · 点柱子打开',
       'band.barsShortNarrow': '最近 {n} 个 · 点柱打开',
       'band.barsKeys': '方向键选柱子，回车打开',
+      'band.modeTotal': '累计',
+      'band.modeToday': '今日',
+      'band.modeToggle': '按累计或今日看柱子',
+      'band.unitToday': 'TOKENS 今日',
+      'band.captionToday': '今日 {n} 个会话 · 点柱打开',
+      'band.captionTodayEmpty': '今天还没花 token',
+      'band.barsToday': '今天 {n} 个会话的消耗；一根柱是一个会话，不是一天',
+      'band.summaryToday': '今日累计 {tokens} tokens（输入 {i}、输出 {o}），缓存命中 {p}%，{n} 个会话在跑',
+      'band.barToday': '{title}：今日 {tokens} tokens',
+      'band.barMetaToday': '今日 {tokens} tokens',
       'band.summary': '全部会话累计 {tokens} tokens（输入 {i}、输出 {o}），缓存命中 {p}%，今日收工 {f} 个，{n} 个会话在跑',
       'band.fold': '收起消耗',
       'band.unfold': '展开消耗',
@@ -363,6 +388,7 @@ window.__ModuleLoader__.load({
       'state.question': 'Waiting for an answer',
       'notify.close': 'Close notification settings',
       'notify.entry': 'Notifications',
+      'notify.tag': 'Notice',
       'notify.title': 'Turn on system notifications',
       'notify.lead': 'A banner when a turn finishes or waits for approval.',
       'notify.unsupportedTitle': 'This shell cannot raise notifications',
@@ -462,6 +488,16 @@ window.__ModuleLoader__.load({
       'band.barsShort': 'last {n} sessions · click a bar to open',
       'band.barsShortNarrow': 'last {n} · tap a bar',
       'band.barsKeys': 'arrow keys pick a bar, Enter opens it',
+      'band.modeTotal': 'Total',
+      'band.modeToday': 'Today',
+      'band.modeToggle': 'Read the bars as lifetime or today',
+      'band.unitToday': 'TOKENS TODAY',
+      'band.captionToday': 'today {n} sessions · click a bar',
+      'band.captionTodayEmpty': 'nothing spent today yet',
+      'band.barsToday': "today's spend of {n} sessions; one bar is one session, not one day",
+      'band.summaryToday': '{tokens} tokens today ({i} in, {o} out), cache hit {p}%, {n} sessions running',
+      'band.barToday': '{title}: {today} tokens today',
+      'band.barMetaToday': '{today} tokens today',
       'band.summary': '{tokens} tokens across every session ({i} in, {o} out), cache hit {p}%, {f} finished today, {n} sessions running',
       'band.fold': 'Collapse consumption',
       'band.unfold': 'Expand consumption',
@@ -514,16 +550,23 @@ window.__ModuleLoader__.load({
       '.tb-notifySeal{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:5px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);color:var(--dsw-alias-brand-primary)}',
       '.tb-notifyEntry[data-state="denied"] .tb-notifySeal{background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 14%,transparent);color:var(--dsw-alias-state-warn-primary)}',
       '.tb-notifyEntryLabel{white-space:nowrap}',
-      '.tb-notifyPop{position:absolute;right:0;top:calc(100% + 8px);z-index:40;box-sizing:border-box;width:308px;max-width:calc(100vw - 32px);padding:12px 13px;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);box-shadow:0 16px 38px rgba(20,16,50,.18),0 2px 6px rgba(20,16,50,.08);display:flex;flex-direction:column;gap:8px;text-align:start;cursor:default;animation:tb-guideIn .16s ease-out}',
-      '@media (prefers-reduced-motion: reduce){.tb-notifyPop{animation:none}}',
-      '.tb-notifyPopHead{display:flex;align-items:flex-start;gap:8px}',
-      '.tb-notifyPopTitle{flex:1;min-width:0;font-size:13px;line-height:19px;font-weight:600}',
-      '.tb-notifyPopClose{flex:none;width:22px;height:22px;margin:-2px -4px 0 0;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}',
+      // The bubble is the same manga remark the desk horn used: it springs in,
+      // carries a stamp and a katakana hit, and under the Sakuga skin becomes a
+      // paper panel with action lines and a halftone corner. The sfx, burst,
+      // dots and slash are decoration and only paint when a skin does.
+      '.tb-notifyPop{position:absolute;right:-4px;top:calc(100% + 14px);z-index:40;box-sizing:border-box;width:min(332px,calc(100vw - 48px));margin:0;padding:11px 13px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-alias-bg-overlay);box-shadow:0 16px 40px rgba(20,16,50,.16);color:var(--dsw-alias-label-primary);text-align:start;cursor:default;display:flex;flex-direction:column;gap:7px;animation:tb-noticeIn .46s cubic-bezier(.18,1.35,.4,1) both}',
+      '@keyframes tb-noticeIn{0%{opacity:0;transform:translateY(5px) scale(.62) rotate(-4deg)}55%{opacity:1;transform:translateY(-2px) scale(1.035) rotate(.6deg)}78%{transform:translateY(0) scale(.99) rotate(-1.1deg)}100%{opacity:1;transform:translateY(0) scale(1) rotate(-.8deg)}}',
+      '.tb-notifyPop:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:2px}',
+      '.tb-notifyTag{position:relative;z-index:1;align-self:flex-start;display:inline-block;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,transparent);color:var(--dsw-alias-brand-primary);font-size:9px;font-weight:600;line-height:15px;letter-spacing:.06em}',
+      '.tb-notifyPopTitle{position:relative;z-index:1;margin:0;padding-right:20px;font-size:13px;line-height:19px;font-weight:600}',
+      '.tb-notifyPopLead{position:relative;z-index:1;margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}',
+      '.tb-notifyNote{position:relative;z-index:1;margin:0;padding-left:8px;border-left:2px solid var(--dsw-alias-border-l1);font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary)}',
+      '.tb-notifyPopClose{position:absolute;top:6px;right:6px;z-index:2;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}',
       '.tb-notifyPopClose:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
       '.tb-notifyPopClose:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:1px}',
-      '.tb-notifyPopLead{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}',
-      '.tb-notifyNote{margin:0;padding-left:8px;border-left:2px solid var(--dsw-alias-border-l1);font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary)}',
-      '.tb-notifyPopFoot{display:flex;align-items:center;gap:8px;justify-content:flex-end}',
+      '.tb-notifyPopFoot{position:relative;z-index:1;display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:2px}',
+      '.tb-notifySfx,.tb-notifyDots,.tb-notifySlash,.tb-notifyBurst{display:none}',
+      '@media (prefers-reduced-motion: reduce){.tb-notifyPop{animation:none}}',
       '.tb-notifyBtn{box-sizing:border-box;height:26px;padding:0 12px;border-radius:8px;border:1px solid transparent;background:var(--dsw-alias-brand-primary);color:#fff;font:inherit;font-size:12px;font-weight:500;cursor:pointer}',
       '.tb-notifyBtn:hover:not(:disabled){filter:brightness(1.06)}',
       '.tb-notifyBtn:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:1px}',
@@ -617,7 +660,6 @@ window.__ModuleLoader__.load({
       // The finished lane is a handoff list: its header carries the one bulk
       // control — the broom that puts every row away at once.
       '.tb-colActions{margin-left:auto;display:inline-flex;align-items:center;gap:2px}',
-      '.tb-colActions .tb-guide{left:auto;right:-4px}',
       '.tb-sweep{flex:none;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background .12s ease,color .12s ease}',
       '.tb-sweep:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
       '.tb-sweep:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:1px}',
@@ -767,14 +809,25 @@ window.__ModuleLoader__.load({
       '.tb-bandSide{position:relative;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:0;margin-inline-end:150px}',
       '.tb-barsWrap{position:relative;display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:0}',
       '.tb-bars{display:flex;align-items:flex-end;gap:2px;height:44px}',
-      '.tb-barsCap{font-size:10.5px;line-height:14px;letter-spacing:.04em;color:var(--dsw-alias-label-secondary);white-space:nowrap}',
+      '.tb-barsCap{display:flex;align-items:center;gap:7px;font-size:10.5px;line-height:14px;letter-spacing:.04em;color:var(--dsw-alias-label-secondary);white-space:nowrap}',
+      '.tb-capText{white-space:nowrap}',
+      // 累计 / 今日: two chips, the active one in brand ink, on the caption
+      // line because that is where the strip already explains itself.
+      '.tb-modes{display:inline-flex;align-items:center;gap:2px}',
+      '.tb-mode{padding:1px 6px;border:1px solid var(--dsw-alias-border-l1);border-radius:5px;background:transparent;color:var(--dsw-alias-label-secondary);font-size:10.5px;line-height:14px;letter-spacing:.04em;cursor:pointer;transition:background .12s ease,color .12s ease,border-color .12s ease}',
+      '.tb-mode:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
+      '.tb-mode.is-on{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 38%,transparent);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);color:var(--dsw-alias-brand-primary);font-weight:600}',
+      '.tb-mode:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:1px}',
       // A bar is a control, not a decoration: the hit area is the full column
       // height so a 2px stub is still clickable, and the visible fill is a child
       // that keeps the grow-in animation. 5px was a fine mark and a terrible
       // target; 8px is the narrowest width that reads as a click without
       // stealing room from the reading.
-      '.tb-barHit{position:relative;display:flex;align-items:flex-end;width:8px;height:44px;padding:0;border:0;border-radius:2px;background:transparent;cursor:pointer;transition:background .12s ease}',
-      '.tb-barHit:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent)}',
+      '.tb-barHit{position:relative;display:flex;align-items:flex-end;width:8px;height:44px;padding:0;border:0;border-radius:2px;background:transparent;cursor:pointer;transition:background .12s ease,transform .12s ease}',
+      // The lift is what makes a 2px stub legible as "this one": the column
+      // rises two pixels and the fill brightens a step.
+      '.tb-barHit:hover{background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent);transform:translateY(-2px)}',
+      '.tb-barHit:hover .tb-barFill{filter:brightness(1.18)}',
       '.tb-barHit:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:1px}',
       '.tb-barFill{display:block;width:100%;height:var(--tb-bar-h,2px);border-radius:1px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 26%,transparent);transform-origin:bottom;transition:height .5s ease;animation:tb-barIn .55s cubic-bezier(.2,.9,.2,1) both}',
       '.tb-barHit.is-hot .tb-barFill{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 72%,transparent)}',
@@ -809,7 +862,7 @@ window.__ModuleLoader__.load({
       '.tb-band.is-folded .tb-bandSide{flex-direction:row;align-items:center;gap:14px}',
       '@media (width <= 1220px){.tb-bandSide{margin-inline-end:112px}}',
       '@media (width <= 760px){.tb-band{gap:12px;height:120px}.tb-bandNum{font-size:32px}.tb-bandSide{margin-inline-end:0;gap:5px}.tb-barHit{width:7px}.tb-bars{gap:1px}.tb-barsCap{font-size:10px;line-height:13px}}',
-      '@media (prefers-reduced-motion: reduce){.tb-dots,.tb-blob,.tb-ember,.tb-barFill,.tb-barTip{animation:none}.tb-ripple{display:none}.tb-band{transition:none}.tb-barFill{transition:none}}',
+      '@media (prefers-reduced-motion: reduce){.tb-dots,.tb-blob,.tb-ember,.tb-barFill,.tb-barTip{animation:none}.tb-ripple{display:none}.tb-band{transition:none}.tb-barFill{transition:none}.tb-barHit{transition:none}.tb-barHit:hover{transform:none}}',
       // The header raises its own stacking context so the notification popover
       // and the lane-head guides paint above the cards that scroll under them.
       '.tb-heading{position:relative;z-index:8}',
@@ -870,7 +923,22 @@ window.__ModuleLoader__.load({
       '.tb-cel .tb-notifyEntry:active .tb-notifySeal{transform:translate(2px,2px) rotate(-1deg);box-shadow:0 0 0 transparent}',
       '.tb-cel .tb-notifyEntry[data-state="denied"] .tb-notifySeal{color:var(--dsw-alias-state-warn-primary)}',
       '.tb-cel .tb-notifyEntryLabel{font-family:"Chalkboard SE","Comic Sans MS","Arial Rounded MT Bold","Sakuga Display",system-ui,sans-serif;font-size:11px;font-weight:700;line-height:16px;color:var(--sk-ink)}',
-      '.tb-cel .tb-notifyPop{border:1.5px solid var(--sk-ink);box-shadow:5px 5px 0 var(--sk-cast)}',
+      '.tb-cel .tb-notifyPop{right:-4px;width:min(348px,calc(100vw - 48px));padding:12px 14px 13px;border:var(--sk-outline);border-color:var(--sk-ink);border-radius:3px 15px 15px 15px;background:var(--sk-paper);box-shadow:7px 7px 0 var(--sk-pink);color:var(--sk-ink);gap:6px}',
+      '.tb-cel .tb-notifyPop::before{content:"";position:absolute;right:22px;top:-9px;width:14px;height:14px;background:var(--sk-paper);border-left:2px solid var(--sk-ink);border-top:2px solid var(--sk-ink);transform:rotate(45deg)}',
+      '.tb-cel .tb-notifyTag{padding:0 6px;border-radius:0;background:var(--sk-ink);color:var(--sk-paper);font-family:"Chalkboard SE","Comic Sans MS",system-ui,sans-serif;font-size:9.5px;font-weight:700;line-height:17px;letter-spacing:.04em;transform:rotate(-1.5deg);box-shadow:2px 2px 0 var(--sk-cast)}',
+      '.tb-cel .tb-notifyPopTitle{margin-top:5px;padding-right:22px;font-size:13.5px;line-height:1.55;font-weight:700;color:var(--sk-ink)}',
+      '.tb-cel .tb-notifyPopLead{color:color-mix(in srgb,var(--sk-ink) 82%,transparent);font-size:12px;line-height:1.6;font-weight:600}',
+      '.tb-cel .tb-notifyNote{border-left:2px solid color-mix(in srgb,var(--sk-ink) 30%,transparent);color:color-mix(in srgb,var(--sk-ink) 70%,transparent);font-weight:600}',
+      '.tb-cel .tb-notifySfx{display:block;position:absolute;right:28px;top:-21px;z-index:2;color:var(--sk-pink);font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",system-ui,sans-serif;font-size:21px;font-weight:800;line-height:1;letter-spacing:.02em;text-shadow:2px 2px 0 var(--sk-ink);-webkit-text-stroke:1px var(--sk-ink);transform:rotate(-6deg);pointer-events:none;animation:tb-noticeSfx .58s cubic-bezier(.2,1.5,.4,1) both}',
+      '@keyframes tb-noticeSfx{0%{opacity:0;transform:scale(.2) rotate(-18deg)}62%{opacity:1;transform:scale(1.16) rotate(3deg)}100%{opacity:1;transform:scale(1) rotate(-6deg)}}',
+      '.tb-cel .tb-notifyDots{display:block;position:absolute;right:7px;bottom:7px;width:58px;height:28px;background-image:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--sk-ink) 32%,transparent) 1px,transparent 1.6px);background-size:5px 5px;opacity:.7;pointer-events:none;-webkit-mask-image:linear-gradient(160deg,transparent 8%,#000 90%);mask-image:linear-gradient(160deg,transparent 8%,#000 90%)}',
+      '.tb-cel .tb-notifySlash{display:block;position:absolute;left:-19px;top:22px;width:14px;height:5px;background:var(--sk-pink);transform:skewX(-34deg);box-shadow:0 10px 0 var(--sk-pink),0 20px 0 var(--sk-ink);pointer-events:none;animation:tb-noticeSlash .42s ease-out both}',
+      '@keyframes tb-noticeSlash{0%{opacity:0;transform:skewX(-34deg) translateX(12px)}60%{opacity:1}100%{opacity:1;transform:skewX(-34deg) translateX(0)}}',
+      '.tb-cel .tb-notifyBurst{display:block;position:absolute;right:-30px;top:14px;width:300px;height:300px;z-index:0;background:repeating-conic-gradient(from 2deg,color-mix(in srgb,var(--sk-ink) 40%,transparent) 0 1.1deg,transparent 1.1deg 8.4deg);-webkit-mask-image:radial-gradient(circle at 58% 36%,transparent 0 34%,#000 62%,transparent 78%);mask-image:radial-gradient(circle at 58% 36%,transparent 0 34%,#000 62%,transparent 78%);opacity:0;pointer-events:none;animation:tb-noticeBurst .72s ease-out both}',
+      '@keyframes tb-noticeBurst{0%{opacity:0;transform:scale(.45) rotate(-5deg)}30%{opacity:.64}100%{opacity:0;transform:scale(1.12) rotate(5deg)}}',
+      '.tb-cel .tb-notifyPopClose{color:var(--sk-ink)}',
+      '.tb-cel .tb-notifyPopClose:hover{background:color-mix(in srgb,var(--sk-ink) 10%,transparent);color:var(--sk-ink)}',
+      '@media (prefers-reduced-motion: reduce){.tb-cel .tb-notifySfx,.tb-cel .tb-notifySlash{animation:none}.tb-cel .tb-notifyBurst{animation:none;display:none}}',
       '.tb-cel .tb-emptySfx{color:color-mix(in srgb,var(--sk-ink) 15%,transparent)}',
       '.tb-cel .tb-emptyDoodle{color:color-mix(in srgb,var(--sk-ink) 17%,transparent)}',
       '.tb-cel .tb-more{color:var(--dsw-alias-label-secondary)}',
@@ -895,6 +963,8 @@ window.__ModuleLoader__.load({
       '.tb-cel .tb-barHit.is-hot .tb-barFill{background:var(--sk-pink)}',
       '.tb-cel .tb-barHit.is-empty .tb-barFill{background:color-mix(in srgb,var(--sk-ink) 14%,transparent)}',
       '.tb-cel .tb-barHit:hover{background:color-mix(in srgb,var(--sk-ink) 10%,transparent)}',
+      '.tb-cel .tb-mode{border-color:color-mix(in srgb,var(--sk-ink) 34%,transparent);color:color-mix(in srgb,var(--sk-ink) 70%,transparent)}',
+      '.tb-cel .tb-mode.is-on{border-color:var(--sk-ink);background:color-mix(in srgb,var(--sk-pink) 20%,transparent);color:var(--sk-ink)}',
       '.tb-cel .tb-ripple{border-color:color-mix(in srgb,var(--sk-ink) 55%,transparent)}',
       '.tb-cel .tb-ember{background:var(--sk-pink)}',
       '.tb-cel .tb-bandRate{color:color-mix(in srgb,var(--sk-ink) 62%,transparent)}',
@@ -1039,9 +1109,17 @@ window.__ModuleLoader__.load({
             console.error('[taskboard] the Remote gateway is unavailable; live timings stay off')
             return
           }
-          const mounted = gateway.$mount(REMOTE_CONTRIBUTION).catch((error) => {
+          const mounted = gateway.$mount(REMOTE_CONTRIBUTION).catch(async (error) => {
             console.error('[taskboard] mounting the board channel failed: ' + String(error))
-            return undefined
+            // The full face includes the settings opener; an older Host refuses
+            // the whole contribution, so fall back to the timing-only face and
+            // keep the board (and its page-level notifications) alive.
+            try {
+              return await gateway.$mount(REMOTE_CONTRIBUTION_TIMINGS)
+            } catch (fallbackError) {
+              console.error('[taskboard] mounting the timing-only board channel failed: ' + String(fallbackError))
+              return undefined
+            }
           })
           if (typeof child.effect === 'function') {
             child.effect(
@@ -1059,6 +1137,15 @@ window.__ModuleLoader__.load({
             scoped.remote === null || scoped.remote === undefined ? undefined : scoped.remote[NAMESPACE]
           if (remote === null || remote === undefined || typeof remote.snapshot !== 'function') return
           bound = remote
+          // The settings opener is Host-side by necessity; remember it for the
+          // page's button without making the button await a round trip.
+          if (typeof remote.openNotificationSettings === 'function') {
+            hostSettingsOpener = () =>
+              Promise.resolve(remote.openNotificationSettings())
+                .then((result) => unwrap(result))
+                .then((value) => value !== null && typeof value === 'object' && value.opened === true)
+                .catch(() => false)
+          }
           for (const wake of waiters) wake()
           waiters.clear()
         })
@@ -3077,6 +3164,13 @@ window.__ModuleLoader__.load({
      * Windows both expose a URL scheme for it; the board cannot flip the switch
      * itself, but it can put the person in front of it.
      */
+    /**
+     * The Host-side opener, installed when the board's Remote binds. The page
+     * cannot open a non-http scheme itself — Electron denies that navigation —
+     * so the button asks the Host first and only then tries the scheme.
+     */
+    let hostSettingsOpener = null
+
     function notificationSettingsTarget() {
       if (typeof navigator === 'undefined') return ''
       const platform = typeof navigator.platform === 'string' ? navigator.platform : ''
@@ -3095,6 +3189,20 @@ window.__ModuleLoader__.load({
      * either way, because the scheme may be ignored inside a desktop shell.
      */
     function openNotificationSettings() {
+      if (typeof hostSettingsOpener === 'function') {
+        Promise.resolve()
+          .then(hostSettingsOpener)
+          .then((opened) => {
+            if (opened !== true) openNotificationSettingsLink()
+          })
+          .catch(() => openNotificationSettingsLink())
+        return true
+      }
+      return openNotificationSettingsLink()
+    }
+
+    /** The last resort: hand the scheme to the page. Harmless where it is ignored. */
+    function openNotificationSettingsLink() {
       const target = notificationSettingsTarget()
       if (target === '') return false
       try {
@@ -3160,26 +3268,35 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = React.useState(false)
       const [tested, setTested] = React.useState(false)
       const [failed, setFailed] = React.useState(false)
+      const [pinned, setPinned] = React.useState(false)
       const testTimer = React.useRef(0)
+      const leaveTimer = React.useRef(0)
       const wrap = React.useRef(null)
       React.useEffect(
         () => () => {
           window.clearTimeout(testTimer.current)
+          window.clearTimeout(leaveTimer.current)
         },
         [],
       )
-      // The popover is a remark, not a modal: a press anywhere else or Escape
-      // puts it away. The capture phase keeps the dismissing press from being
-      // swallowed by the page underneath.
+      // The bubble is a hover remark first and a panel second, like the desk
+      // horn it borrows its manners from: pointing at the pill opens it and
+      // leaving puts it away, a press pins it, and Escape or a press outside
+      // releases it. The popover lives inside this wrapper, so moving the
+      // pointer into it — or pressing one of its buttons — never counts as
+      // leaving.
       React.useEffect(() => {
         if (props.open !== true) return undefined
         const away = (event) => {
           const node = wrap.current
           if (node !== null && node !== undefined && typeof node.contains === 'function' && node.contains(event.target)) return
+          setPinned(false)
           props.onClose()
         }
         const key = (event) => {
-          if (event.key === 'Escape') props.onClose()
+          if (event.key !== 'Escape') return
+          setPinned(false)
+          props.onClose()
         }
         document.addEventListener('mousedown', away, true)
         document.addEventListener('keydown', key)
@@ -3241,15 +3358,28 @@ window.__ModuleLoader__.load({
         testTimer.current = window.setTimeout(() => setTested(false), 3200)
       }
 
-      const onEntryPress = () => {
-        const opening = props.open !== true
-        props.onToggle()
-        if (opening === false) return
-        if (permission === 'denied') {
-          openNotificationSettings()
+      const show = () => {
+        window.clearTimeout(leaveTimer.current)
+        if (props.open !== true) props.onOpen()
+      }
+      const hide = () => {
+        window.clearTimeout(leaveTimer.current)
+        if (pinned === true) return
+        leaveTimer.current = window.setTimeout(() => props.onClose(), 150)
+      }
+      const release = () => {
+        setPinned(false)
+        props.onClose()
+      }
+      const press = () => {
+        if (props.open === true && pinned === true) {
+          release()
           return
         }
+        setPinned(true)
+        show()
         if (permission === 'default') ask()
+        else if (permission === 'denied') openNotificationSettings()
       }
 
       const copy = notifyCopy(t, permission, tested, failed)
@@ -3281,7 +3411,18 @@ window.__ModuleLoader__.load({
       )
       return h(
         'div',
-        { className: 'tb-notifyWrap', ref: wrap },
+        {
+          className: 'tb-notifyWrap',
+          ref: wrap,
+          onMouseEnter: show,
+          onMouseLeave: hide,
+          onFocus: show,
+          onBlur: (event) => {
+            const next = event.relatedTarget
+            if (next instanceof Node && event.currentTarget.contains(next)) return
+            hide()
+          },
+        },
         h(
           'button',
           {
@@ -3289,9 +3430,10 @@ window.__ModuleLoader__.load({
             className: 'tb-notifyEntry',
             'data-state': permission,
             title: copy.title,
+            'aria-haspopup': 'dialog',
             'aria-expanded': props.open === true,
             'aria-controls': props.open === true ? NOTIFY_POP_ID : undefined,
-            onClick: onEntryPress,
+            onClick: press,
           },
           h('span', { className: 'tb-notifySeal', 'aria-hidden': true }, h(BellIcon, null)),
           h('span', { className: 'tb-notifyEntryLabel' }, t('notify.entry')),
@@ -3306,25 +3448,26 @@ window.__ModuleLoader__.load({
                 role: 'dialog',
                 'aria-label': copy.title,
               },
+              h('span', { className: 'tb-notifySfx', 'aria-hidden': true }, 'ピコン'),
+              h('span', { className: 'tb-notifyBurst', 'aria-hidden': true }),
+              h('span', { className: 'tb-notifyTag' }, t('notify.tag')),
               h(
-                'div',
-                { className: 'tb-notifyPopHead' },
-                h('span', { className: 'tb-notifyPopTitle' }, copy.title),
-                h(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'tb-notifyPopClose',
-                    title: t('notify.close'),
-                    'aria-label': t('notify.close'),
-                    onClick: props.onClose,
-                  },
-                  h(CloseGlyph, null),
-                ),
+                'button',
+                {
+                  type: 'button',
+                  className: 'tb-notifyPopClose',
+                  title: t('notify.close'),
+                  'aria-label': t('notify.close'),
+                  onClick: release,
+                },
+                h(CloseGlyph, null),
               ),
+              h('p', { className: 'tb-notifyPopTitle' }, copy.title),
               h('p', { className: 'tb-notifyPopLead' }, copy.lead),
               h('p', { className: 'tb-notifyNote' }, t('notify.note')),
               foot,
+              h('span', { className: 'tb-notifyDots', 'aria-hidden': true }),
+              h('span', { className: 'tb-notifySlash', 'aria-hidden': true }),
             ),
       )
     }
@@ -3349,11 +3492,11 @@ window.__ModuleLoader__.load({
             h('span', null, title),
           ),
           h('span', { className: 'tb-colCount' }, String(items.length)),
+          done ? h(UnreadGuide, { t }) : null,
           done
             ? h(
                 'div',
                 { className: 'tb-colActions' },
-                h(UnreadGuide, { t }),
                 h(
                   'button',
                   {
@@ -3499,6 +3642,25 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /** `today` only when the person chose it and the Host can answer. */
+    function readBandMode() {
+      if (typeof window === 'undefined') return 'total'
+      try {
+        return window.localStorage.getItem(BAND_MODE_KEY) === 'today' ? 'today' : 'total'
+      } catch {
+        return 'total'
+      }
+    }
+
+    function writeBandMode(mode) {
+      if (typeof window === 'undefined') return
+      try {
+        window.localStorage.setItem(BAND_MODE_KEY, mode === 'today' ? 'today' : 'total')
+      } catch {
+        /* a blocked storage keeps this visit on the default */
+      }
+    }
+
     /** The band's only control: fold the reading down to one line. */
     function ChevronIcon(props) {
       return h(
@@ -3548,17 +3710,29 @@ window.__ModuleLoader__.load({
       const narrow = useNarrowStrip()
       const tokens = props.tokens
       const all = tokens !== undefined && tokens !== null ? tokens.all : undefined
-      const hasMeter = all !== undefined && all.sessions > 0
-      const total = all !== undefined && typeof all.total === 'number' ? all.total : 0
+      // The Host's day ledger, absent on an older Host. Without it the toggle
+      // stays hidden rather than offering a view that cannot answer.
+      const todayAll = tokens !== undefined && tokens !== null ? tokens.todayAll : undefined
+      const hasToday = todayAll !== undefined && todayAll !== null
+      const [mode, setMode] = React.useState(readBandMode)
+      const activeMode = hasToday && mode === 'today' ? 'today' : 'total'
+      const reading = activeMode === 'today' ? todayAll : all
+      const hasMeter = reading !== undefined && reading !== null
+      const total = hasMeter && typeof reading.total === 'number' ? reading.total : 0
       const shown = useTweenedNumber(total, props.reduced ? 0 : 520)
       const cacheHit =
-        all !== undefined && typeof all.cacheHit === 'number' ? Math.round(all.cacheHit * 100) : null
+        hasMeter && typeof reading.cacheHit === 'number' ? Math.round(reading.cacheHit * 100) : null
       const recent = tokens !== undefined && tokens !== null && Array.isArray(tokens.recent) ? tokens.recent : []
+      // Today is a spend view: only a Session that actually spent something
+      // today earns a bar. Lifetime keeps every recent Session, even a stub at
+      // zero, so "30" keeps meaning 30.
+      const source =
+        activeMode === 'today' ? recent.filter((item) => typeof item.today === 'number' && item.today > 0) : recent
       // The strip is the last 30 Sessions, whether or not each of them spent
       // anything: an empty one still draws a stub, so "30" means 30. A narrow
       // shell keeps the most recent ten — the bars are a way back in, so they
       // are not dropped there.
-      const incoming = recent.slice(-(narrow ? BAND_BARS_NARROW : BAND_BARS))
+      const incoming = source.slice(-(narrow ? BAND_BARS_NARROW : BAND_BARS))
       // While the pointer is on the strip (or a bar holds focus) the order is
       // pinned. The roster re-reads every second and the strip is ordered by
       // "last active", so a Session finishing mid-hover would otherwise slide
@@ -3576,10 +3750,12 @@ window.__ModuleLoader__.load({
       }
       const byId = new Map(incoming.map((item) => [item.id, item]))
       const bars = orderRef.current.map((id) => byId.get(id)).filter(Boolean)
-      const peak = bars.reduce((max, item) => Math.max(max, item.tokens), 1)
+      // The figure the bar stands for: lifetime tokens or today's.
+      const metricOf = (item) => (activeMode === 'today' ? (item.today ?? 0) : item.tokens)
+      const peak = bars.reduce((max, item) => Math.max(max, metricOf(item)), 1)
       const hot = new Set(
         [...bars]
-          .sort((left, right) => right.tokens - left.tokens)
+          .sort((left, right) => metricOf(right) - metricOf(left))
           .slice(0, 3)
           .map((item) => item.id),
       )
@@ -3593,6 +3769,18 @@ window.__ModuleLoader__.load({
         const element = barRefs.current[next]
         if (element !== null && element !== undefined) element.focus()
       }
+
+      // Switching the figure resets the strip: the two views do not share a
+      // bar set, so a pinned order or a tab stop carried over would point at a
+      // bar that is not there any more.
+      const chooseMode = (next) => {
+        if (next === activeMode) return
+        setMode(next)
+        writeBandMode(next)
+        orderRef.current = []
+        setCursor(-1)
+        setHoveredId(null)
+      }
       // A bar can leave the strip while its card is open (the roster re-reads
       // every second); drop the card rather than describing a gone bar.
       React.useEffect(() => {
@@ -3605,12 +3793,12 @@ window.__ModuleLoader__.load({
       // is four spans separated by flex gaps, which a reader would otherwise
       // announce as one run-on number.
       const summary = hasMeter
-        ? t('band.summary', {
-            tokens: formatTokenExact(all.total),
-            i: formatTokenExact(all.uncachedInputTokens),
-            o: formatTokenExact(all.outputTokens),
+        ? t(activeMode === 'today' ? 'band.summaryToday' : 'band.summary', {
+            tokens: formatTokenExact(reading.total),
+            i: formatTokenExact(reading.uncachedInputTokens),
+            o: formatTokenExact(reading.outputTokens),
             p: cacheHit === null ? '—' : cacheHit,
-            f: all.todayFinishes,
+            f: all !== undefined ? all.todayFinishes : 0,
             n: props.running,
           })
         : t('band.noMeter')
@@ -3643,7 +3831,11 @@ window.__ModuleLoader__.load({
               'div',
               { className: 'tb-bandNumRow' },
               h('span', { className: 'tb-bandNum' }, hasMeter ? formatTokenCount(shown) : '—'),
-              h('span', { className: 'tb-bandUnit' }, hasMeter ? t('band.unit') : t('band.noMeter')),
+              h(
+                'span',
+                { className: 'tb-bandUnit' },
+                hasMeter ? t(activeMode === 'today' ? 'band.unitToday' : 'band.unit') : t('band.noMeter'),
+              ),
               // The fold lives with the reading, not at the page edge: it is the
               // reading that folds, and the far corner belongs to the shell's
               // own floating chips.
@@ -3664,8 +3856,8 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'tb-bandSub', 'aria-hidden': true },
-              hasMeter ? h('span', null, t('band.input', { n: formatTokenCount(all.uncachedInputTokens) })) : null,
-              hasMeter ? h('span', null, t('band.output', { n: formatTokenCount(all.outputTokens) })) : null,
+              hasMeter ? h('span', null, t('band.input', { n: formatTokenCount(reading.uncachedInputTokens) })) : null,
+              hasMeter ? h('span', null, t('band.output', { n: formatTokenCount(reading.outputTokens) })) : null,
               cacheHit === null ? null : h('span', null, t('band.cache', { p: cacheHit })),
               all !== undefined && all.todayFinishes > 0
                 ? h('span', null, t('band.finished', { n: all.todayFinishes }))
@@ -3676,7 +3868,10 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'tb-bandSide' },
-          bars.length === 0
+          // A lane with no bars still keeps the mode chips: they are the way
+          // back to the lifetime view, so hiding the whole strip would strand
+          // the person in an empty "today".
+          bars.length === 0 && hasToday === false
             ? null
             : h(
                 'div',
@@ -3688,20 +3883,61 @@ window.__ModuleLoader__.load({
                 h(
                   'div',
                   { className: 'tb-barsCap' },
-                  narrow
-                    ? t('band.barsShortNarrow', { n: bars.length })
-                    : t('band.barsShort', { n: bars.length }),
+                  hasToday
+                    ? h(
+                        'span',
+                        { className: 'tb-modes', role: 'group', 'aria-label': t('band.modeToggle') },
+                        h(
+                          'button',
+                          {
+                            type: 'button',
+                            className: 'tb-mode' + (activeMode === 'total' ? ' is-on' : ''),
+                            'aria-pressed': activeMode === 'total',
+                            onClick: () => chooseMode('total'),
+                          },
+                          t('band.modeTotal'),
+                        ),
+                        h(
+                          'button',
+                          {
+                            type: 'button',
+                            className: 'tb-mode' + (activeMode === 'today' ? ' is-on' : ''),
+                            'aria-pressed': activeMode === 'today',
+                            onClick: () => chooseMode('today'),
+                          },
+                          t('band.modeToday'),
+                        ),
+                      )
+                    : null,
+                  h(
+                    'span',
+                    { className: 'tb-capText' },
+                    activeMode === 'today'
+                      ? bars.length === 0
+                        ? t('band.captionTodayEmpty')
+                        : t('band.captionToday', { n: bars.length })
+                      : narrow
+                        ? t('band.barsShortNarrow', { n: bars.length })
+                        : t('band.barsShort', { n: bars.length }),
+                  ),
                 ),
                 h(
                   'div',
                   {
                     className: 'tb-bars',
                     role: 'group',
-                    'aria-label': t('band.bars', { n: bars.length }) + ' · ' + t('band.barsKeys'),
+                    'aria-label':
+                      t(activeMode === 'today' ? 'band.barsToday' : 'band.bars', { n: bars.length }) +
+                      ' · ' +
+                      t('band.barsKeys'),
                   },
                   bars.map((item, index) => {
-                    const tokensText = formatTokenExact(item.tokens)
-                    const label = t('band.bar', { title: item.title, tokens: tokensText })
+                    const metric = metricOf(item)
+                    const tokensText = formatTokenExact(activeMode === 'today' ? metric : item.tokens)
+                    const label =
+                      activeMode === 'today'
+                        ? t('band.barToday', { title: item.title, today: tokensText })
+                        : t('band.bar', { title: item.title, tokens: tokensText })
                     // A bar is one Session, and a bar is also the way back to it:
                     // the whole column height is the hit area, so a 2px stub is
                     // still a target, and the focus ring is the keyboard's
@@ -3733,9 +3969,9 @@ window.__ModuleLoader__.load({
                         className:
                           'tb-barHit' +
                           (hot.has(item.id) ? ' is-hot' : '') +
-                          (item.tokens === 0 ? ' is-empty' : ''),
+                          (metric === 0 ? ' is-empty' : ''),
                         'aria-label': label + ' · ' + t('band.barOpen'),
-                        style: { '--tb-bar-h': Math.max(2, Math.round((44 * item.tokens) / peak)) + 'px' },
+                        style: { '--tb-bar-h': Math.max(2, Math.round((44 * metric) / peak)) + 'px' },
                         onClick: () => {
                           if (typeof props.onOpenSession === 'function') props.onOpenSession(item.id)
                         },
@@ -3777,7 +4013,9 @@ window.__ModuleLoader__.load({
                               n: hovered.turns,
                               tokens: formatTokenExact(hovered.tokens),
                             })
-                          : t('band.barMeta', { tokens: formatTokenExact(hovered.tokens) }),
+                          : activeMode === 'today'
+                            ? t('band.barMetaToday', { today: formatTokenExact(metricOf(hovered)) })
+                            : t('band.barMeta', { tokens: formatTokenExact(hovered.tokens) }),
                       ),
                       h(
                         'span',
@@ -4166,7 +4404,7 @@ window.__ModuleLoader__.load({
                 t,
                 permission: notifyPermission,
                 open: notifyOpen,
-                onToggle: () => setNotifyOpen((value) => !value),
+                onOpen: () => setNotifyOpen(true),
                 onClose: () => setNotifyOpen(false),
                 onPermission: setNotifyPermission,
               }),

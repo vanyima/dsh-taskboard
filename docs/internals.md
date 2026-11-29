@@ -32,9 +32,11 @@ DSH Web 界面的任务看板：把**所有会话**放在同一页，分成「�
 
 **第一次快照只做种子**：打开看板时已经挂着的审批、已经结束的会话都不补发；`seen` 跟着每次刷新走，1 秒 tick 里同一事件只算一次。`tag` 用 `dsh-taskboard/approval/<id>` 与 `dsh-taskboard/done/<id>`，浏览器会把同 tag 的旧横幅替换掉而不是叠一摞。点横幅 → `window.focus()` + 看板自己的 `openSession`，与卡片同一扇门。
 
-**入口只在页头**：`.tb-notifyEntry` 是铃铛 + “通知”两字，画法与「被催一下」曾经那枚药丸同一套（22px 印章 + 字，皮肤下是 ink 描边加硬投影），放在 `.tb-headingRight` 里、`更新于` 的右边。它是状态芯片而不是开关，点开的 `.tb-notifyPop` 才是完整说明。点这一下本身会按当前状态做事：`default` 立刻用这次手势调 `Notification.requestPermission()`；`denied` 直接打开系统设置的通知面板（浏览器不会再弹授权框）；`granted` 只开弹层。
+**入口只在页头**：`.tb-notifyEntry` 是铃铛 + “通知”两字，画法与「被催一下」曾经那枚药丸同一套（22px 印章 + 字，皮肤下是 ink 描边加硬投影），放在 `.tb-headingRight` 里、`更新于` 的右边。它不是开关：指针悬停或键盘聚焦就弹出漫画气泡，移开收起，点一下把它钉住——和当年工位喇叭的打开方式一样，只是气泡里装的是通知状态与按钮。
 
-**把系统设置递到面前**：`x-apple.systempreferences:com.apple.Notifications-Settings.extension`（Windows 是 `ms-settings:notifications`）用一个隐藏 `<a>` 触发，不用 `location.href`，壳拒绝这个 scheme 时看板不会被带走。web 权限可能读到 `granted` 而操作系统仍在丢横幅，所以每一态都保留「打开系统设置」按钮，弹层里也固定写一行路径，任何一态都不用猜。
+**气泡是漫画的**：`.tb-notifyPop` 沿用「被催一下」的整套语法——弹簧入场（`tb-noticeIn`）、印章 tag、片假名 sfx（`ピコン`）、集中线（`tb-notifyBurst`）、网点（`tb-notifyDots`）、速度线（`tb-notifySlash`）、皮肤下的 ink 描边与粉色硬投影。sfx / 集中线 / 网点 / 速度线只在皮肤下 paint，普通主题按旧气泡的规则留一张干净浮层；全部装饰都是 `aria-hidden` 且不接指针。
+
+**把系统设置递到面前**：页面自己打不开这个 scheme——桌面壳的 `setWindowOpenHandler` 只放行 http(s)，`<a href="x-apple…">` 会被静默拒绝，点了就是“没反应”。所以按钮先调 Host 的 `openNotificationSettings()`：宿主进程用 Electron 的 `shell.openExternal` 打开 `x-apple.systempreferences:com.apple.Notifications-Settings.extension`（Windows 是 `ms-settings:notifications`），宿主不在桌面壳里时退回 `open` / `explorer.exe` / `xdg-open`。这是同一条 Remote 通道上的第二个 invocation（`openNotificationSettings`），浏览器半端只在 Host 报出这个方法时才用它；旧 Host 只认计时调用，此时退回隐藏 `<a>`，看板其余部分照常。Web 权限可能读到 `granted` 而操作系统仍在丢横幅，所以每一态都保留「打开系统设置」按钮，弹层里也固定写一行路径。
 
 **动作**：`default` 主按钮「开启通知」，授权没拿到（拒绝、关掉弹窗、没有 request API）都会自动把系统设置打开并把说明改成“没打开成功”；`granted` 主按钮「发一条试试」（macOS 的通知常被勿扰与摘要压掉）；`denied` 与 `unsupported` 只剩「打开系统设置」，`unsupported` 不再把入口整个藏起来——点了没反应比说清“这个壳没有通知接口”更糟。外面点一下或按 Esc 收起；`aria-expanded` / `aria-controls` 指向弹层 id。
 
@@ -42,7 +44,7 @@ DSH Web 界面的任务看板：把**所有会话**放在同一页，分成「�
 
 **为什么不在运行中列放一张卡**：那一列是“现在在跑什么”的清单，加一条常驻说明会把它变成第二份文档；通知是全局设置，放页头和“更新于”同一行，位置固定、不随列表滚动，也不会在空列时消失。
 
-**已知边界**：观察者挂在看板页组件上，切去会话或关掉看板就停止（手机 App 的推送是另一条通道，见 `dsh-mobile-plugin`）；系统或浏览器第一次可能直接拒绝，铃铛会落到 `denied` 那一态。
+**已知边界**：观察者挂在看板页组件上，切去会话或关掉看板就停止（手机 App 的推送是另一条通道，见 `dsh-mobile-plugin`）；系统或浏览器第一次可能直接拒绝，铃铛会落到 `denied` 那一态。Host 半端新增的打开方法要等插件 entry 重启（启用 / 停用一次，或重启 DSH）后才在运行中的进程里出现；只刷新页面时旧 Host 仍缺这个方法。
 
 ## 功能点与交互
 
@@ -86,6 +88,9 @@ DSH Web 界面的任务看板：把**所有会话**放在同一页，分成「�
 - **水印与墨晕**：13px 网点（60 秒漂两格，上缘渐隐）+ 两团墨晕（34 / 47 秒呼吸）。
 - **读数**：「墨」印章、日期、大数字（只在变化时滚动）、输入 / 输出 / 缓存命中 / 今日收工个数的拆分。「今日收工」只算当天真正跑完的会话（正在跑的会话行也带着今天的 `updatedAt`，不能算进来），不含已归档会话，为 0 时整段不出现；没接 token 计量时读数写「—」并标注「token 计量未接入」。
 - **最近至多 30 个会话的消耗柱**：标注按实际根数写，并写明「点柱子打开」；前三高转粉。每根柱是一个整列高度的 `button`（8×44；已归档会话只进合计、不出柱，避免点出一张空白页），可见的填充是子元素 `.tb-barFill`，所以 2px 的矮柱也有同样大的点击区；悬停或键盘聚焦都会在柱子上方弹小卡（标题、精确 token、最后一次活动距今）——小卡浮在带子上缘之上、离右端内缩 24px，不压读数也不碰右下角的「距下班」胶囊，所以 `.tb-band` 自身改成 `overflow:visible`，网点与涟漪仍由 `.tb-bandGround` 裁切；点一下用与列卡相同的 `openSession` 回到那个会话的对话页。右端是燃烧速率与在跑数量。
+- **累计 / 今日**：柱状图上方两枚小胶囊切换读数口径。`今日` 由宿主半端算：`assistant/message` 事件自带 provider usage 与 `time`，宿主按本地午夜归桶；插件加载时先对内存里的 Session 回放当天事件，之后靠 `session/event` 增量累加，`seq` 水位保证回放与实时不重复计数。宿主没有这份账本时（旧版本）不显示胶囊，读数保持累计。
+- **今日的边界**：回放只覆盖宿主进程里已经加载的 Session；更早结束、未加载的会话当天用量不会计入，所以「今日」是宿主今天看见的用量，不是账单级精确值。跨过本地午夜时账本自动清空重建。
+- **悬停抬起**：柱子 hover 时整列上移 2px、填充提亮 18%，让 2px 的矮柱也能看出被指到；`prefers-reduced-motion` 下只留提亮、不做位移。
 - **柱序在交互时冻结**：柱子按「最后活动」排，而名单每秒重读；鼠标停在柱上（或某根柱拿着焦点）的这段时间里，已有柱子的位置钉住，新出现的接在末尾、消失的直接移除，所以点击不会因为一秒之内有会话刚好结束而落到隔壁那根。
 - **键盘只占一个 Tab**：整条柱子是一个 roving tabindex 组（`role="group"`，`aria-label` 说明「方向键选柱子，回车打开」），只有一个柱 `tabIndex=0`；←/→ 逐根移动，Home/End 到两端，回车或空格打开。鼠标移上去或点过哪根，Tab 的落点就跟到哪根。
 - **轮次读取有 140ms 防抖**：快速扫过一排柱子只会在停稳后发一次 `refreshProjections`，而不是每跨一根发一次；小卡里的「轮次读取中…」因此最多停一小下。
