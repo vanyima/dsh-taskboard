@@ -87,7 +87,7 @@
 3. **立即启用** → **重启 DSH**
 
 没有构建步骤，没有运行时依赖（浏览器半端只用宿主提供的 React），装完即用。
-不想给 GitHub 也行：填 `dsh-taskboard-0.3.4.tgz` 的绝对路径，或本目录的绝对路径。
+不想给 GitHub 也行：填 `dsh-taskboard-0.3.5.tgz` 的绝对路径，或本目录的绝对路径。
 
 <details>
 <summary><b>得先告诉你的几件事</b>（点开）</summary>
