@@ -3485,6 +3485,7 @@ window.__ModuleLoader__.load({
         {
           className: 'tb-notifyWrap',
           ref: wrap,
+          style: { WebkitAppRegion: 'no-drag' },
           onMouseEnter: show,
           onMouseLeave: hide,
           onFocus: show,
@@ -4463,7 +4464,13 @@ window.__ModuleLoader__.load({
           { className: 'tb-content' },
           h(
             'header',
-            { className: 'tb-heading', 'data-window-drag': true },
+            {
+              className: 'tb-heading',
+              'data-window-drag': true,
+              // Inline so the drag region does not depend on the shell's
+              // data-platform rule having reached this DOM.
+              style: { WebkitAppRegion: 'drag' },
+            },
             h('div', { className: 'tb-headingTitle' }, h('h1', null, t('panel'))),
             h(
               'div',
