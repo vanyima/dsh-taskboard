@@ -40,6 +40,8 @@ DSH Web 界面的任务看板：把**所有会话**放在同一页，分成「�
 
 **把系统设置递到面前**：页面自己打不开这个 scheme——桌面壳的 `setWindowOpenHandler` 只放行 http(s)，`<a href="x-apple…">` 会被静默拒绝，点了就是“没反应”。所以按钮先调 Host 的 `openNotificationSettings()`：宿主进程用 Electron 的 `shell.openExternal` 打开 `x-apple.systempreferences:com.apple.Notifications-Settings.extension`（Windows 是 `ms-settings:notifications`），宿主不在桌面壳里时退回 `open` / `explorer.exe` / `xdg-open`。这是同一条 Remote 通道上的第二个 invocation（`openNotificationSettings`），浏览器半端只在 Host 报出这个方法时才用它；旧 Host 只认计时调用，此时退回隐藏 `<a>`，看板其余部分照常。Web 权限可能读到 `granted` 而操作系统仍在丢横幅，所以每一态都保留「打开系统设置」按钮，弹层里也固定写一行路径。
 
+**样式是「无」时不会弹横幅**：macOS 的通知样式若选了「无」，通知只进通知中心，`onshow` 可能照样回执，所以「已发出」并不等于会看到横幅。弹层里的提示写明这一点，系统设置按钮用 `x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.deepseek.dsh` 直接落到 DSH 自己的通知页。
+
 **动作**：`default` 主按钮「开启通知」，授权没拿到（拒绝、关掉弹窗、没有 request API）都会自动把系统设置打开并把说明改成“没打开成功”；`granted` 主按钮「发一条试试」（macOS 的通知常被勿扰与摘要压掉）；`denied` 与 `unsupported` 只剩「打开系统设置」，`unsupported` 不再把入口整个藏起来——点了没反应比说清“这个壳没有通知接口”更糟。外面点一下或按 Esc 收起；`aria-expanded` / `aria-controls` 指向弹层 id。
 
 权限状态在 `visibilitychange` 与 `window.focus` 时重读，所以去系统设置打开再回来，不用刷新看板。皮肤下 `.tb-cel .tb-notifyEntry` 与 `.tb-cel .tb-notifyPop` 跟空态同一套 ink 描边 + 硬投影。

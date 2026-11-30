@@ -252,13 +252,15 @@ window.__ModuleLoader__.load({
       'notify.grantedTitle': '系统通知已开启',
       'notify.grantedLead': '任务完成、需要你审批时会弹窗提醒。',
       'notify.test': '发一条试试',
+      'notify.toastSent': '测试通知已交给系统',
+      'notify.toastFailed': '没发出去，检查系统设置',
       'notify.tested': '已发出，看看右上角',
       'notify.delivered': '系统已显示这条通知',
-      'notify.silent': '系统没确认收到；检查通知样式是否为「横幅」并关掉专注模式。',
+      'notify.silent': '系统没确认横幅；如果样式是「无」，改成「横幅」或「提醒」。',
       'notify.deniedTitle': '系统通知被关掉了',
       'notify.deniedLead': '在系统设置里允许通知，再回来刷新看板。',
       'notify.note': '系统设置 › 通知 › DeepSeek Harness（网页则是浏览器）',
-      'notify.tip': '没看到横幅？确认通知样式是「横幅」或「提醒」，并关掉专注模式。',
+      'notify.tip': '样式是「无」时只会进通知中心、不弹横幅；改成「横幅」或「提醒」即可。',
       'notify.testTitle': '任务看板 · 测试通知',
       'notify.testBody': '看到这一条，说明系统通知已经通了。',
       'notify.approvalTitle': '需要你审批：{title}',
@@ -403,13 +405,15 @@ window.__ModuleLoader__.load({
       'notify.grantedTitle': 'System notifications are on',
       'notify.grantedLead': 'You will get a banner when a turn finishes or needs your approval.',
       'notify.test': 'Send a test',
+      'notify.toastSent': 'Test notification handed to the system',
+      'notify.toastFailed': 'Not sent — check the system settings',
       'notify.tested': 'Sent — check the top-right corner',
       'notify.delivered': 'The system displayed it',
-      'notify.silent': 'The system did not confirm it; check the alert style and Focus.',
+      'notify.silent': 'No banner confirmed; if the style is None, choose Banners or Alerts.',
       'notify.deniedTitle': 'System notifications are off',
       'notify.deniedLead': 'Allow notifications in System Settings › Notifications, then reload the board.',
       'notify.note': 'System Settings › Notifications › DeepSeek Harness (or your browser)',
-      'notify.tip': 'No banner? Set the alert style to Banners or Alerts, and turn Focus off.',
+      'notify.tip': 'Style “None” only files it in Notification Center; choose Banners or Alerts to see it pop.',
       'notify.testTitle': 'Task board · test notification',
       'notify.testBody': 'If you can see this, system notifications are working.',
       'notify.approvalTitle': 'Approval needed: {title}',
@@ -560,6 +564,7 @@ window.__ModuleLoader__.load({
       // carries a stamp and a katakana hit, and under the Sakuga skin becomes a
       // paper panel with action lines and a halftone corner. The sfx, burst,
       // dots and slash are decoration and only paint when a skin does.
+      '.tb-notifyToast{position:absolute;right:0;bottom:calc(100% + 8px);z-index:41;display:inline-flex;align-items:center;padding:5px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;background:var(--dsw-alias-bg-overlay);box-shadow:0 8px 20px rgba(20,16,50,.16);font-size:11.5px;line-height:16px;white-space:nowrap;color:var(--dsw-alias-label-primary);animation:tb-noticeIn .3s ease-out}',
       '.tb-notifyPop{position:absolute;right:-4px;top:calc(100% + 14px);z-index:40;box-sizing:border-box;width:min(332px,calc(100vw - 48px));margin:0;padding:11px 13px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-alias-bg-overlay);box-shadow:0 16px 40px rgba(20,16,50,.16);color:var(--dsw-alias-label-primary);text-align:start;cursor:default;display:flex;flex-direction:column;gap:7px;animation:tb-noticeIn .46s cubic-bezier(.18,1.35,.4,1) both}',
       '@keyframes tb-noticeIn{0%{opacity:0;transform:translateY(5px) scale(.62) rotate(-4deg)}55%{opacity:1;transform:translateY(-2px) scale(1.035) rotate(.6deg)}78%{transform:translateY(0) scale(.99) rotate(-1.1deg)}100%{opacity:1;transform:translateY(0) scale(1) rotate(-.8deg)}}',
       '.tb-notifyPop:focus-visible{outline:2px solid var(--dsw-focus-ring-color);outline-offset:2px}',
@@ -3304,6 +3309,8 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = React.useState(false)
       const [tested, setTested] = React.useState(false)
       const [delivered, setDelivered] = React.useState('')
+      const [toast, setToast] = React.useState('')
+      const toastTimer = React.useRef(0)
       const [failed, setFailed] = React.useState(false)
       const [pinned, setPinned] = React.useState(false)
       const testTimer = React.useRef(0)
@@ -3315,6 +3322,7 @@ window.__ModuleLoader__.load({
           window.clearTimeout(testTimer.current)
           window.clearTimeout(silentTimer.current)
           window.clearTimeout(leaveTimer.current)
+          window.clearTimeout(toastTimer.current)
         },
         [],
       )
@@ -3399,6 +3407,9 @@ window.__ModuleLoader__.load({
           },
         )
         setTested(shown)
+        window.clearTimeout(toastTimer.current)
+        setToast(shown === true ? t('notify.toastSent') : t('notify.toastFailed'))
+        toastTimer.current = window.setTimeout(() => setToast(''), 2600)
         // The constructor can succeed while the platform never presents the
         // banner. If `onshow` does not arrive shortly, say so — that separates
         // "the page could not send" from "the system decided not to show".
@@ -3500,6 +3511,9 @@ window.__ModuleLoader__.load({
           h('span', { className: 'tb-notifySeal', 'aria-hidden': true }, h(BellIcon, null)),
           h('span', { className: 'tb-notifyEntryLabel' }, t('notify.entry')),
         ),
+        toast === ''
+          ? null
+          : h('div', { className: 'tb-notifyToast', role: 'status' }, toast),
         props.open !== true
           ? null
           : h(

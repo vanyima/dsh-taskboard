@@ -313,7 +313,7 @@ export function apply(ctx) {
     openNotificationSettings() {
       const target =
         process.platform === 'darwin'
-          ? 'x-apple.systempreferences:com.apple.Notifications-Settings.extension'
+          ? 'x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.deepseek.dsh'
           : process.platform === 'win32'
             ? 'ms-settings:notifications'
             : ''
